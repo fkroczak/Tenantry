@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Schild mit getrennten Spuren -->
+<rect x="12" y="12" width="104" height="104" rx="26" fill="#0F172A"/>
+<path d="M64 24l32 12v24c0 22-14 36-32 44-18-8-32-22-32-44V36z" fill="#334155"/>
+<path d="M50 40v44" stroke="#38BDF8" stroke-width="9" stroke-linecap="round"/>
+<path d="M64 36v54" stroke="#F8FAFC" stroke-width="9" stroke-linecap="round"/>
+<path d="M78 40v44" stroke="#C084FC" stroke-width="9" stroke-linecap="round"/>
+</svg>

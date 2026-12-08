@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-08 23:05 UTC
+Zuletzt aktualisiert: 2026-12-08 23:20 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -8,23 +8,28 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 | Phase | Status | Ergebnis |
 |---|---|---|
 | 1 Bestandsaufnahme | ✅ erledigt | `01-bestandsaufnahme.md` |
-| 2 Release-/Debug-Audit | ⏸ wartet auf Antworten zu Phase 1 | – |
+| 2 Release-/Debug-Audit | 🟡 Report fertig, Umsetzung wartet auf Freigabe | `02-debug-audit.md` |
 | 3 UX/QA | offen | – |
 | 4 Technik/Sicherheit | offen | – |
 | 5 i18n/Theme | offen | – |
 | 6 Store-Material | offen | – |
 | 7 Marketing | offen | – |
 | 8 Finalisierung (Subagents) | offen | – |
+| Nebenlauf: Logo | 🟡 10 Entwürfe, Wahl offen | `icons/README.md`, `icons/_uebersicht.png` |
+
+## Entscheidungen (Phase 1)
+1. Zwei Build-Kanäle: `store` und `github` (Build-Flag).
+2. Neues Logo; 10 Vorschläge erstellt.
+3. Neue Store-ID akzeptiert; Migration per Sicherungsdatei, Anleitung in Release Notes.
+4. Datenschutzerklärung auf GitHub (Pages); Publisher Filip Kroczak, Deutschland; Kontakt fkroczak@gmail.com.
+5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
 ## Offene Freigaben
-- keine (noch keine Code-Änderung vorgeschlagen)
+- **F2: Umsetzung Phase 2** (Build-Kanäle, Logging, Seed-Daten, toter Code, Paketprüfung) – siehe `02-debug-audit.md` → „Umsetzungsvorschlag“.
 
-## Offene Fragen (Phase 1)
-1. Update-Kanal: Store-only (GitHub-Updater, Installer, Selbst-Reload raus) oder zwei Build-Kanäle (store/github)?
-2. Icon: neues, eigenständiges Logo ohne Microsoft-Farbraster? Wer liefert es?
-3. `key`/Extension-ID: Bruch für Bestandsnutzer akzeptiert (Migration per Sicherungsdatei)?
-4. Datenschutz-Hosting & Kontakt: URL für Privacy Policy, Kontakt-E-Mail, Publisher-Name (Person/Firma, Land)?
-5. Diagnose-Funktion & Seed-Container „Tenant A/B“ in 1.0.0 behalten?
+## Offene Fragen
+- Logo-Wahl (Empfehlung 01 oder 04).
+- (für Phase 6) CWS-Händlerstatus „Trader / Non-Trader“ (DSA) – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
-Antworten einholen → Phase 2 (Debug-Audit-Report `02-debug-audit.md`, read-only).
+Nach Freigabe F2: Build-Kanäle in scripts/build.mjs + `define`, dann C1/C2/D1/E1/A5/A6, Tests, Commit. Danach Phase-3-Report.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Mietshaus: jede Etage ein Tenant (bewusst kein 2x2-Raster) -->
+<rect x="12" y="12" width="104" height="104" rx="26" fill="#0F766E"/>
+<path d="M36 104V42l28-16 28 16v62z" fill="#F8FAFC"/>
+<rect x="46" y="48" width="36" height="12" rx="3" fill="#F59E0B"/>
+<rect x="46" y="66" width="36" height="12" rx="3" fill="#8B5CF6"/>
+<rect x="56" y="84" width="16" height="20" rx="3" fill="#0F766E"/>
+</svg>

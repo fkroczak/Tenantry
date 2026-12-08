@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Sortierkasten mit Fächern -->
+<rect x="12" y="12" width="104" height="104" rx="26" fill="#7C2D12"/>
+<rect x="26" y="36" width="76" height="60" rx="10" fill="#FFF7ED"/>
+<rect x="34" y="44" width="16" height="44" rx="4" fill="#FB923C"/>
+<rect x="56" y="44" width="16" height="44" rx="4" fill="#0EA5E9"/>
+<rect x="78" y="44" width="16" height="44" rx="4" fill="#A3E635"/>
+</svg>

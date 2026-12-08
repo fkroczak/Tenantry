@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Türen nebeneinander + neue Tür -->
+<rect x="12" y="12" width="104" height="104" rx="26" fill="#312E81"/>
+<path d="M26 98V50a12 12 0 0 1 24 0v48z" fill="#22D3EE"/>
+<path d="M56 98V50a12 12 0 0 1 24 0v48z" fill="#F0ABFC"/>
+<circle cx="44" cy="76" r="3" fill="#312E81"/><circle cx="74" cy="76" r="3" fill="#312E81"/>
+<path d="M86 98V50a12 12 0 0 1 24 0" fill="none" stroke="#F8FAFC" stroke-width="0"/>
+<path d="M98 62v22M87 73h22" stroke="#F8FAFC" stroke-width="7" stroke-linecap="round"/>
+</svg>

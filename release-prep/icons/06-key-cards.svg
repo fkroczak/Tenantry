@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Schlüsselkarten: eine Identität pro Tenant -->
+<rect x="12" y="12" width="104" height="104" rx="26" fill="#0B3B5C"/>
+<rect x="26" y="34" width="62" height="40" rx="9" fill="#F472B6" transform="rotate(-10 57 54)"/>
+<rect x="40" y="52" width="62" height="40" rx="9" fill="#F8FAFC" stroke="#0B3B5C" stroke-width="5"/>
+<circle cx="58" cy="72" r="8" fill="#0EA5E9"/>
+<rect x="72" y="66" width="20" height="5" rx="2.5" fill="#94A3B8"/>
+<rect x="72" y="75" width="14" height="5" rx="2.5" fill="#94A3B8"/>
+</svg>
