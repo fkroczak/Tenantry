@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Zwei versetzte Kacheln, vordere mit Plus -->
+<rect x="8" y="8" width="76" height="76" rx="18" fill="#14B8A6"/>
+<rect x="44" y="44" width="76" height="76" rx="18" fill="#6366F1" stroke="#ffffff" stroke-width="6"/>
+<path d="M82 64v36M64 82h36" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+</svg>

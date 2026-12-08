@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- T aus Kacheln (Tenantry), eine davon farbig -->
+<rect x="4" y="14" width="36" height="36" rx="10" fill="#6366F1"/>
+<rect x="46" y="14" width="36" height="36" rx="10" fill="#14B8A6"/>
+<rect x="88" y="14" width="36" height="36" rx="10" fill="#EC4899"/>
+<rect x="46" y="56" width="36" height="62" rx="10" fill="#14B8A6"/>
+</svg>

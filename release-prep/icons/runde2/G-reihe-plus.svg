@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Kacheln untereinander wie eine Liste + Plus -->
+<rect x="8" y="8" width="112" height="32" rx="10" fill="#6366F1"/>
+<rect x="8" y="48" width="112" height="32" rx="10" fill="#14B8A6"/>
+<rect x="8" y="88" width="72" height="32" rx="10" fill="#EC4899"/>
+<path d="M104 90v28M90 104h28" stroke="#64748B" stroke-width="9" stroke-linecap="round"/>
+</svg>

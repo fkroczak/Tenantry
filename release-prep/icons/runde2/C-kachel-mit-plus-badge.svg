@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Eine Kachel, Plus-Badge in der Ecke -->
+<rect x="6" y="18" width="92" height="92" rx="22" fill="#6366F1"/>
+<circle cx="98" cy="30" r="26" fill="#14B8A6" stroke="#ffffff" stroke-width="6"/>
+<path d="M98 17v26M85 30h26" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

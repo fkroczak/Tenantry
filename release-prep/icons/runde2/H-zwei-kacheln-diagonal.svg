@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Minimal: zwei getrennte Kacheln diagonal = zwei Tenants -->
+<rect x="8" y="8" width="62" height="62" rx="16" fill="#6366F1"/>
+<rect x="58" y="58" width="62" height="62" rx="16" fill="#14B8A6" stroke="#ffffff" stroke-width="0"/>
+</svg>
