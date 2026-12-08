@@ -61,6 +61,8 @@ export interface PopupState {
   containers: (Container & { tabCount: number })[];
   current: { tabId: number; containerId: string | null; url: string | null } | null;
   externalIdpEnabled: boolean;
+  /** Regeln konnten zuletzt nicht gesetzt werden (Badge „!“), sonst null. */
+  ruleError: string | null;
 }
 
 export type PopupRequest =

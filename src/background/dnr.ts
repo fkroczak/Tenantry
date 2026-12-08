@@ -18,6 +18,10 @@ const dirty = new Set<number>();
 let chain: Promise<void> = Promise.resolve();
 
 /** Liest vorhandene Regeln ein (nach SW-Neustart) und entfernt verwaiste. */
+/** Letzter Fehler beim Setzen der Regeln (für den Hinweis im Popup), null = ok. */
+let lastRuleError: string | null = null;
+export const ruleError = (): string | null => lastRuleError;
+
 export async function initDnr(resetAll: boolean): Promise<void> {
   const rules = await chrome.declarativeNetRequest.getSessionRules();
   const remove: number[] = [];
@@ -103,7 +107,13 @@ async function flushDirty(): Promise<void> {
       if (ids.length) tabRuleIds.set(tabId, ids);
       else tabRuleIds.delete(tabId);
     }
+    if (lastRuleError) {
+      lastRuleError = null;
+      void chrome.action.setBadgeText({ text: '' });
+      void chrome.action.setTitle({ title: 'Tenantry' });
+    }
   } catch (e) {
+    lastRuleError = String(e);
     warn('updateSessionRules fehlgeschlagen', e);
     diag('dnr:error', { tabs: batch, error: String(e) });
     // Zustand zurücksetzen: alte Regeln sind evtl. noch aktiv.

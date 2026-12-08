@@ -312,6 +312,17 @@ try {
     void t;
     void pR;
   }
+  // Popup-Bedienung (Phase 3): Zeilen als Buttons, Hilfe/Diagnose erreichbar, keine ARIA-Listbox.
+  await ext.reload();
+  await ext.waitForSelector('.item .line');
+  const ui = await ext.evaluate(() => ({
+    lineIsButton: document.querySelector('.item .line')?.tagName === 'BUTTON',
+    listbox: document.querySelectorAll('[role=listbox],[role=option]').length,
+    helpNav: !!document.getElementById('navHelp'),
+  }));
+  check('Popup: Container-Zeilen sind Buttons, keine Listbox', ui.lineIsButton && ui.listbox === 0, JSON.stringify(ui));
+  await ext.click('#navHelp');
+  check('Popup: Diagnose über „Hilfe“ erreichbar', await ext.isVisible('#diagToggle'), '');
   const upd = await send({ type: 'update:status' });
   if (channel === 'github') check('Update-Status abrufbar', upd.ok && upd.data.current === builtManifest.version, JSON.stringify(upd));
   else check('Store-Kanal: keine Update-Funktion', !upd.ok, JSON.stringify(upd));

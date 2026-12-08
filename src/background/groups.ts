@@ -86,6 +86,18 @@ export function ungroup(tabIds: number[]): Promise<void> {
 }
 
 /**
+ * Container zu einer Tab-Gruppe: Titel UND Farbe müssen passen. Tenantry
+ * erzwingt die Containerfarbe für seine Gruppen (enforceGroupLook); eine
+ * selbst angelegte Gruppe gleichen Namens in anderer Farbe bleibt so unberührt.
+ */
+export function containerForGroup<C extends Pick<Container, 'name' | 'color'>>(
+  containers: readonly C[],
+  group: { title?: string; color: string },
+): C | undefined {
+  return containers.find((x) => x.name === group.title && x.color === group.color);
+}
+
+/**
  * Nach Browser-Neustart / Neuladen der Erweiterung: Tab-Gruppen anhand ihres
  * Titels wieder den Containern zuordnen. Gibt die zugeordneten Tabs zurück.
  */
@@ -93,7 +105,7 @@ export async function recoverFromGroups(): Promise<Map<number, string>> {
   const assigned = new Map<number, string>();
   const groups = await chrome.tabGroups.query({});
   for (const g of groups) {
-    const c = state.containers.find((x) => x.name === g.title);
+    const c = containerForGroup(state.containers, g);
     if (!c) continue;
     state.groups.set(g.id, c.id);
     const tabs = await chrome.tabs.query({ groupId: g.id });

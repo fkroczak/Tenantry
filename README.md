@@ -56,16 +56,16 @@ Nach Code-Änderungen: neu bauen und in `chrome://extensions` auf ↻ klicken. O
 
 Das Popup ist für viele Tenants (20–30 und mehr) ausgelegt:
 
-* **Kopf:** Container des aktuellen Tabs, Update-Hinweis (falls vorhanden) und Umschalter für die Darstellung (wie Windows → hell → dunkel).
+* **Kopf:** Container des aktuellen Tabs, Update-Hinweis (falls vorhanden) und Umschalter für die Darstellung (wie System → hell → dunkel).
 * **Suche:** Tippen filtert sofort (Treffer am Namensanfang zuerst). <kbd>↑</kbd>/<kbd>↓</kbd> wählt, <kbd>Enter</kbd> öffnet einen neuen Tab im gewählten Container, <kbd>Esc</kbd> leert die Suche, <kbd>/</kbd> springt ins Suchfeld. Gibt es keinen gleichnamigen Container, bietet die Liste „Container … anlegen“ an.
 * **Filter:** Alle · Offen (Container mit offenen Tabs) · ★ Favoriten.
 * **Liste:** oben die ★ Favoriten, darunter alle Container A–Z. Der Stern an einer Zeile heftet sie an.
-* **Aufgeklappte Zeile** (Klick auf einen Container): **+ Tab** öffnet die eingestellte Startseite, **Admin**, **Outlook** und **Entra** öffnen direkt die jeweilige App; außerdem *Aktuellen Tab hierher*, *Umbenennen / Farbe* und *Löschen* (zweimal klicken; Tabs verlassen die Gruppe, Cookies werden gelöscht).
+* **Aufgeklappte Zeile** (Klick auf einen Container): **+ Tab** öffnet die eingestellte Startseite, **Admin**, **Outlook** und **Entra** öffnen direkt die jeweilige App; außerdem *Seite hier neu öffnen* (öffnet die Seite des aktuellen Tabs in einem neuen Tab dieses Containers), *Umbenennen / Farbe* und *Löschen* (zweimal klicken; Tabs verlassen die Gruppe, Anmeldungen werden gelöscht).
 * **+** neben der Suche: neuen Container anlegen (eine noch freie Farbe ist vorgewählt).
 * **Unten:**
   * *Sicherung*: Container (optional mit Anmeldungen) als Datei speichern und wiederherstellen. Ein Punkt erinnert, solange keine Sicherung existiert.
-  * *Diagnose*: zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen.
-  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung, externe IdPs (ADFS, Okta …), Service Worker entfernen.
+  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung (nur GitHub-Version), eigener Anmeldedienst (ADFS, Okta …).
+  * *Hilfe*: Version, Tipps, Links (Anleitung, Datenschutz, Problem melden), Fehlerbehebung (Service Worker entfernen) und *Diagnose* (zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen).
 
 Ein Tab, den man in die Gruppe eines anderen Containers zieht, wechselt den Container und wird neu geladen.
 

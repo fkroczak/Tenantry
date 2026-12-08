@@ -20,7 +20,7 @@ import {
 import { extractSetCookies, onNativeCookieChanged, parseResponseCookies, scrubNative } from './capture';
 import { exportBackup, importBackup, lastBackupAt } from './backup';
 import { diag, diagClear, diagExport, diagStart, diagStatus, diagStop, registerDiagListeners } from './diag';
-import { hasRules, initDnr, syncTabs, whenSynced } from './dnr';
+import { hasRules, initDnr, ruleError, syncTabs, whenSynced } from './dnr';
 import { ensureGrouped, enforceGroupLook, recoverFromGroups, refreshGroups, ungroup } from './groups';
 import { applyCookies, deleteJar, flush, listCookies, loadJars, purgeExpired } from './jar';
 import {
@@ -404,6 +404,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
             ? { tabId: active.id, containerId: state.tabs.get(active.id) ?? null, url: active.url ?? null }
             : null,
         externalIdpEnabled: await chrome.permissions.contains({ origins: EXTERNAL_IDP_ORIGINS }),
+        ruleError: ruleError(),
       };
       return res;
     }
@@ -457,7 +458,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     case 'tab:reopenIn': {
       if (!containerById(msg.id)) throw new Error('Container nicht gefunden.');
       const tab = await chrome.tabs.get(msg.tabId);
-      const url = tab.url && /^https?:\/\//.test(tab.url) ? tab.url : 'https://www.office.com/';
+      const url = tab.url && /^https:\/\//.test(tab.url) ? tab.url : 'https://www.office.com/';
       return openInContainer(msg.id, url, tab);
     }
     case 'diag:status':

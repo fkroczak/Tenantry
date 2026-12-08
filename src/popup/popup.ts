@@ -21,13 +21,20 @@ import {
 type Item = Container & { tabCount: number };
 type Filter = 'all' | 'open' | 'fav';
 type Theme = 'auto' | 'light' | 'dark';
-type View = 'main' | 'update' | 'backup' | 'diag' | 'more';
+type View = 'main' | 'update' | 'backup' | 'more' | 'help';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const EXTERNAL_IDP_ORIGINS = ['https://*/*'];
 const START_KEY = 'popup.startPage';
 const THEME_KEY = 'tenantry.theme';
 const COLLATOR = new Intl.Collator('de', { sensitivity: 'base' });
+
+/** Website (GitHub Pages unter eigener Domain) und Problemberichte. */
+const SITE_URL = 'https://tenantry.kroczak.de/';
+const PRIVACY_URL = 'https://tenantry.kroczak.de/privacy/';
+const ISSUES_URL = 'https://github.com/fkroczak/Tenantry/issues';
+/** Wie lange „Löschen?“ auf die Bestätigung wartet. */
+const CONFIRM_MS = 4000;
 
 /** Schnellzugriffe in der aufgeklappten Zeile (zusätzlich zu „+ Tab“). */
 const QUICK_APPS = [
@@ -55,6 +62,8 @@ const ui = {
   confirmDelete: null as string | null,
   newColor: 'green' as ContainerColor,
   view: 'main' as View,
+  lastBackup: undefined as number | null | undefined,
+  diagRecording: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -63,7 +72,7 @@ const ui = {
 
 async function call<T>(msg: PopupRequest): Promise<T> {
   const res = (await chrome.runtime.sendMessage(msg)) as Result<T> | undefined;
-  if (!res) throw new Error('Keine Antwort vom Hintergrunddienst.');
+  if (!res) throw new Error('Tenantry antwortet nicht. Popup schließen und erneut öffnen; hilft das nicht, Tenantry unter chrome://extensions neu laden.');
   if (!res.ok) throw new Error(res.error);
   return res.data;
 }
@@ -147,7 +156,7 @@ function setTheme(t: Theme): void {
 
 function renderTheme(): void {
   const t = getTheme();
-  const label = { auto: 'Darstellung: wie Windows', light: 'Darstellung: hell', dark: 'Darstellung: dunkel' }[t];
+  const label = { auto: 'Darstellung: wie System', light: 'Darstellung: hell', dark: 'Darstellung: dunkel' }[t];
   const btn = $('themeBtn');
   btn.replaceChildren(icon(ICONS[t]));
   btn.title = `${label} (klicken zum Wechseln)`;
@@ -161,18 +170,19 @@ function renderTheme(): void {
 
 function showView(v: View): void {
   ui.view = v;
-  const map: Record<View, string> = { main: 'viewMain', update: 'viewUpdate', backup: 'viewBackup', diag: 'viewDiag', more: 'viewMore' };
+  const map: Record<View, string> = { main: 'viewMain', update: 'viewUpdate', backup: 'viewBackup', more: 'viewMore', help: 'viewHelp' };
   for (const [k, id] of Object.entries(map)) {
     const el = document.getElementById(id); // viewUpdate fehlt im Store-Kanal
     if (el) el.hidden = k !== v;
   }
-  const nav: Partial<Record<View, string>> = { backup: 'navBackup', diag: 'navDiag', more: 'navMore' };
+  const nav: Partial<Record<View, string>> = { backup: 'navBackup', more: 'navMore', help: 'navHelp' };
   for (const [k, id] of Object.entries(nav)) {
     if (k === v) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   showError(null);
   if (v === 'main') $('search').focus();
+  if (v === 'help') pollDiag();
 }
 
 // ---------------------------------------------------------------------------
@@ -253,7 +263,13 @@ function render(): void {
   chip.title = cur ? `Dieser Tab läuft im Container „${cur.name}“` : 'Dieser Tab gehört zu keinem Container';
 
   // Suche
-  ($('search') as HTMLInputElement).placeholder = `${s.containers.length} ${s.containers.length === 1 ? 'Container' : 'Container'} durchsuchen`;
+  const n = s.containers.length;
+  ($('search') as HTMLInputElement).placeholder = n ? `${n} Container durchsuchen` : 'Container suchen';
+  // Leerer Zustand: Filter und Tastaturhinweise haben noch keine Funktion.
+  $('filters').hidden = !n;
+  $('keys').hidden = !n;
+  $('ruleError').hidden = !s.ruleError;
+  renderBackupDot();
   $('clearSearch').hidden = !ui.query;
 
   // Filter
@@ -309,6 +325,7 @@ function render(): void {
         h('strong', {}, 'Noch keine Container'),
         h('p', {}, 'Ein Container steht für einen Tenant, z. B. „Kunde Contoso“. Jeder hat eigene Anmeldungen und eine eigene Tab-Gruppe.'),
         b,
+        h('p', { className: 'small hint' }, 'Tipp: Microsoft 365 danach nur noch in Containern öffnen – eine Anmeldung im Container kann eine gleichzeitige Anmeldung in normalen Tabs beenden.'),
       ),
     );
   } else if (!nodes.length) {
@@ -316,7 +333,14 @@ function render(): void {
       h('div', { className: 'empty' }, ui.filter === 'fav' ? 'Noch keine Favoriten – ★ an einem Container setzen.' : 'Kein Container hat offene Tabs.'),
     );
   }
+  // Fokus über das Neuzeichnen hinweg erhalten (Tastatur/Screenreader).
+  const active = document.activeElement as HTMLElement | null;
+  const focusKey = active?.closest<HTMLElement>('[data-key]')?.dataset.key;
+  const focusPart = active?.classList.contains('star') ? '.star' : '.line';
   list.replaceChildren(...nodes);
+  if (focusKey && list.contains(active) === false) {
+    list.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"] ${focusPart}`)?.focus();
+  }
   list.querySelector('.item.open')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -326,7 +350,8 @@ function row(r: Row, s: PopupState): HTMLDivElement {
   const isCurrent = s.current?.containerId === c.id;
 
   const star = h('button', { type: 'button', className: 'star' + (c.favorite ? ' on' : ''), title: c.favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten' }, icon(ICONS.star));
-  star.setAttribute('aria-label', c.favorite ? `${c.name} aus Favoriten entfernen` : `${c.name} zu Favoriten`);
+  star.setAttribute('aria-label', `${c.name}: Favorit`);
+  star.setAttribute('aria-pressed', String(!!c.favorite));
   star.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
@@ -337,14 +362,19 @@ function row(r: Row, s: PopupState): HTMLDivElement {
     }
   });
 
+  // Zeilenkopf als echter Button (fokussierbar, Enter/Leertaste), Stern daneben.
   const line = h(
-    'div',
-    { className: 'line' },
+    'button',
+    { type: 'button', className: 'line' },
     h('span', { className: 'letter' }, r.letter),
     dot(c.color),
     h('span', { className: 'name', title: c.name }, ...highlighted(c.name, ui.query.trim())),
     h('span', { className: 'count', title: `${c.tabCount} Tabs offen` }, c.tabCount ? String(c.tabCount) : ''),
-    star,
+  );
+  line.setAttribute('aria-expanded', String(open));
+  line.setAttribute(
+    'aria-label',
+    `${c.name}${isCurrent ? ', aktueller Tab' : ''}${c.tabCount ? `, ${c.tabCount} ${c.tabCount === 1 ? 'Tab' : 'Tabs'} offen` : ''}`,
   );
   line.addEventListener('click', () => {
     ui.openKey = open ? null : r.key;
@@ -353,9 +383,8 @@ function row(r: Row, s: PopupState): HTMLDivElement {
     render();
   });
 
-  const el = h('div', { className: 'item' + (open ? ' open' : '') + (isCurrent ? ' current' : '') }, line);
-  el.setAttribute('role', 'option');
-  el.setAttribute('aria-selected', String(open));
+  const el = h('div', { className: 'item' + (open ? ' open' : '') + (isCurrent ? ' current' : '') }, h('div', { className: 'head' }, line, star));
+  el.dataset.key = r.key;
   if (open) el.append(ui.editing === c.id ? editForm(c) : actions(c, s));
   return el;
 }
@@ -382,7 +411,7 @@ function actions(c: Item, s: PopupState): HTMLDivElement {
   const tools = h('div', { className: 'tools' });
   const cur = s.current;
   if (cur && /^https?:/.test(cur.url ?? '') && cur.containerId !== c.id) {
-    const move = h('button', { type: 'button', title: 'Aktuelle Seite in diesem Container neu öffnen' }, 'Aktuellen Tab hierher');
+    const move = h('button', { type: 'button', title: 'Die Seite des aktuellen Tabs in einem neuen Tab dieses Containers öffnen' }, 'Seite hier neu öffnen');
     move.addEventListener('click', async () => {
       try {
         await call({ type: 'tab:reopenIn', tabId: cur.tabId, id: c.id });
@@ -399,11 +428,18 @@ function actions(c: Item, s: PopupState): HTMLDivElement {
     render();
   });
   const confirm = ui.confirmDelete === c.id;
-  const del = h('button', { type: 'button', className: 'del' + (confirm ? ' confirm' : '') }, confirm ? 'Wirklich löschen?' : 'Löschen');
+  const del = h('button', { type: 'button', className: 'del' + (confirm ? ' confirm' : '') }, confirm ? 'Löschen? Anmeldungen gehen verloren' : 'Löschen');
   del.addEventListener('click', async () => {
     if (!confirm) {
       ui.confirmDelete = c.id;
       render();
+      $('list').querySelector<HTMLElement>('.del')?.focus();
+      // Ohne zweiten Klick nach kurzer Zeit wieder zurücksetzen.
+      setTimeout(() => {
+        if (ui.confirmDelete !== c.id) return;
+        ui.confirmDelete = null;
+        render();
+      }, CONFIRM_MS);
       return;
     }
     try {
@@ -423,17 +459,35 @@ function swatches(selected: ContainerColor, onPick: (c: ContainerColor) => void)
   const wrap = h('div', { className: 'swatches' });
   wrap.setAttribute('role', 'radiogroup');
   wrap.setAttribute('aria-label', 'Farbe');
+  const pick = (b: HTMLButtonElement, col: ContainerColor) => {
+    onPick(col);
+    wrap.querySelectorAll<HTMLButtonElement>('.swatch').forEach((x) => {
+      x.setAttribute('aria-checked', String(x === b));
+      x.tabIndex = x === b ? 0 : -1; // ein Tab-Stopp für die ganze Gruppe
+    });
+  };
   for (const col of TAB_GROUP_COLORS) {
     const b = h('button', { type: 'button', className: 'swatch', title: COLOR_LABEL[col], style: `background:${COLOR_HEX[col]}` });
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(col === selected));
     b.setAttribute('aria-label', COLOR_LABEL[col]);
-    b.addEventListener('click', () => {
-      onPick(col);
-      wrap.querySelectorAll('.swatch').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    });
+    b.tabIndex = col === selected ? 0 : -1;
+    b.addEventListener('click', () => pick(b, col));
     wrap.append(b);
   }
+  // Pfeiltasten wechseln die Farbe (Radiogruppe nach ARIA-Muster).
+  wrap.addEventListener('keydown', (e) => {
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const all = [...wrap.querySelectorAll<HTMLButtonElement>('.swatch')];
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    const next = (i + delta + all.length) % all.length;
+    const b = all[next]!;
+    pick(b, TAB_GROUP_COLORS[next]!);
+    b.focus();
+  });
   return wrap;
 }
 
@@ -534,6 +588,8 @@ function onKey(e: KeyboardEvent): void {
     ui.editing = null;
     ui.confirmDelete = null;
     render();
+    // Kam die Taste aus einer Zeile, folgt der Fokus der neuen Zeile.
+    if (target.closest('#list') && ui.openKey) $('list').querySelector<HTMLElement>(`[data-key="${CSS.escape(ui.openKey)}"] .line`)?.focus();
     return;
   }
   if (e.key === 'Enter' && (inSearch || target === document.body)) {
@@ -566,12 +622,19 @@ function renderUpdate(u: UpdateInfo): void {
       : `Aktuell (geprüft ${when})`;
 }
 
+/** Erinnerung nur, wenn es etwas zu sichern gibt und noch keine Sicherung existiert. */
+function renderBackupDot(): void {
+  $('backupDot').hidden = ui.lastBackup !== null || !ui.state?.containers.length;
+}
+
 function renderBackup(last: number | null): void {
-  $('backupDot').hidden = last !== null;
+  ui.lastBackup = last;
+  renderBackupDot();
   $('backupInfo').textContent = last ? `Letzte Sicherung: ${new Date(last).toLocaleString()}` : 'Noch keine Sicherung gespeichert.';
 }
 
 function renderDiag(s: DiagStatus): void {
+  ui.diagRecording = s.recording;
   const toggle = $('diagToggle');
   toggle.textContent = s.recording ? 'Aufzeichnung stoppen' : 'Aufzeichnung starten';
   toggle.className = s.recording ? 'danger' : 'primary';
@@ -579,6 +642,10 @@ function renderDiag(s: DiagStatus): void {
   const since = s.since ? new Date(s.since).toLocaleTimeString() : null;
   $('diagInfo').textContent = `${s.count} Einträge` + (s.recording && since ? ` · läuft seit ${since} (stoppt nach 30 Min.)` : '');
   ($('diagExport') as HTMLButtonElement).disabled = !s.count;
+}
+
+function pollDiag(): void {
+  void call<DiagStatus>({ type: 'diag:status' }).then(renderDiag, () => undefined);
 }
 
 function bind(id: string, fn: () => Promise<unknown> | void): void {
@@ -650,8 +717,11 @@ async function init(): Promise<void> {
   // Navigation
   const nav = (v: View) => () => showView(ui.view === v ? 'main' : v);
   $('navBackup').addEventListener('click', nav('backup'));
-  $('navDiag').addEventListener('click', nav('diag'));
   $('navMore').addEventListener('click', nav('more'));
+  $('navHelp').addEventListener('click', nav('help'));
+  ($('linkHelp') as HTMLAnchorElement).href = SITE_URL;
+  ($('linkPrivacy') as HTMLAnchorElement).href = PRIVACY_URL;
+  ($('linkIssues') as HTMLAnchorElement).href = ISSUES_URL;
 
   // Update (nur GitHub-Kanal; im Store aktualisiert Chrome selbst)
   if (__CHANNEL__ === 'github') {
@@ -720,9 +790,11 @@ async function init(): Promise<void> {
   // Status im Hintergrund nachladen
   if (__CHANNEL__ === 'github') void call<UpdateInfo>({ type: 'update:status' }).then(renderUpdate, () => undefined);
   void call<number | null>({ type: 'backup:status' }).then(renderBackup, () => undefined);
-  const pollDiag = () => void call<DiagStatus>({ type: 'diag:status' }).then(renderDiag, () => undefined);
   pollDiag();
-  setInterval(pollDiag, 1500);
+  // Nur abfragen, solange die Hilfe offen ist oder eine Aufzeichnung läuft.
+  setInterval(() => {
+    if (ui.view === 'help' || ui.diagRecording) pollDiag();
+  }, 1500);
 }
 
 void init();

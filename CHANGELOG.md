@@ -13,6 +13,22 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 - Release-Pakete enthalten keine Source Maps mehr; Debug-Ausgaben nur noch im Entwicklungs-Build (`npm run dev`). Adressen in Log-Meldungen werden gekürzt (keine Anmelde-Parameter in der Konsole).
 - Paketprüfung beim Packen: bricht ab bei Source Maps, `.env`, Schlüsseln, Quellcode und (Store) Windows-Skripten, `key` oder Updater-Resten.
 - Entwicklungswerkzeuge aktualisiert (vitest 5, esbuild 0.28).
+- **Neue Ansicht „Hilfe“** (ersetzt „Diagnose“ in der unteren Leiste): Version, Tipps, Links zu Anleitung, Datenschutz und Problemberichten, Fehlerbehebung und Diagnose.
+- „Aktuellen Tab hierher“ heißt jetzt „Seite hier neu öffnen“ (es entsteht ein neuer Tab im Container).
+- Löschen fragt „Löschen? Anmeldungen gehen verloren“ und setzt sich nach 4 s zurück.
+- Darstellung „Wie System“ statt „Wie Windows“; verständlichere Fehlermeldungen; Hinweis im Popup, wenn Regeln nicht gesetzt werden konnten (Symbol „!“).
+
+### Barrierefreiheit
+- Container-Zeilen sind echte Buttons (Tab, Enter, Leertaste, `aria-expanded`), der Fokus bleibt beim Aufklappen erhalten; keine ARIA-Listbox mit verschachtelten Bedienelementen mehr.
+- Farbauswahl als Radiogruppe mit einem Tab-Stopp und Pfeiltasten.
+- Kontrast: Hilfstexte (Abschnittstitel, Zähler, Platzhalter) erreichen jetzt WCAG AA (≥ 4,5:1) in hell und dunkel; ein Test prüft alle Text-Tokens.
+
+### Behoben
+- Nach einem Neustart übernimmt Tenantry nur Tab-Gruppen, deren Name **und** Farbe zu einem Container passen; eigene Gruppen gleichen Namens bleiben unberührt.
+- Das Symbol „!“ (Regeln nicht gesetzt) verschwindet wieder, sobald die Regeln erneut gesetzt werden konnten.
+- Die Sicherungs-Erinnerung erscheint erst, wenn es Container gibt; Filter und Tastaturhinweise sind im leeren Zustand ausgeblendet.
+- Die Diagnose wird nur noch abgefragt, solange „Hilfe“ offen ist oder eine Aufzeichnung läuft.
+- „Seite hier neu öffnen“ übernimmt nur https-Seiten.
 
 ## [0.5.0] – 2026-11-20
 
