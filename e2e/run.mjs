@@ -52,14 +52,21 @@ const ctx = await chromium.launchPersistentContext(join(work, 'profile'), {
 try {
   const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
   const extId = new URL(sw.url()).host;
-  check('Feste Erweiterungs-ID aus manifest.key', extId === 'lilkabchipnpplblekhiknflngomlmpk', extId);
+  const builtManifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'));
+  const channel = 'key' in builtManifest ? 'github' : 'store';
+  console.log(`Kanal: ${channel}`);
+  if (channel === 'github') check('Feste Erweiterungs-ID aus manifest.key', extId === 'lilkabchipnpplblekhiknflngomlmpk', extId);
   await sleep(500);
 
   const ext = await ctx.newPage();
   await ext.goto(`chrome-extension://${extId}/popup.html`);
   const send = (msg) => ext.evaluate((m) => chrome.runtime.sendMessage(m), msg);
+  const st0 = await send({ type: 'popup:state' });
+  check('Erster Start ohne Container', st0.ok && st0.data.containers.length === 0, JSON.stringify(st0));
+  await send({ type: 'container:create', name: 'Tenant A', color: 'blue' });
+  await send({ type: 'container:create', name: 'Tenant B', color: 'orange' });
   const st = await send({ type: 'popup:state' });
-  check('Zwei Standard-Container angelegt', st.ok && st.data.containers.length === 2, JSON.stringify(st));
+  check('Zwei Container angelegt', st.ok && st.data.containers.length === 2, JSON.stringify(st));
   const [A, B] = st.data.containers;
 
   const pageOf = async (tabId) => {
@@ -306,7 +313,10 @@ try {
     void pR;
   }
   const upd = await send({ type: 'update:status' });
-  check('Update-Status abrufbar', upd.ok && upd.data.current === JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')).version, JSON.stringify(upd));
+  if (channel === 'github') check('Update-Status abrufbar', upd.ok && upd.data.current === builtManifest.version, JSON.stringify(upd));
+  else check('Store-Kanal: keine Update-Funktion', !upd.ok, JSON.stringify(upd));
+  const alarms = (await sw.evaluate(() => chrome.alarms.getAll())).map((a) => a.name).sort();
+  check(`Alarme passend zum Kanal (${alarms.join(', ')})`, channel === 'github' ? alarms.includes('update-disk') : !alarms.some((n) => n.startsWith('update-')), alarms.join());
 } catch (e) {
   failed++;
   console.error(e);

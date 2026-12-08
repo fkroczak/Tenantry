@@ -62,19 +62,30 @@ jobs:
         if: steps.v.outputs.skip == 'false'
         run: npm run check
 
-      - name: End-to-End-Test (Chromium)
+      - name: End-to-End-Test (Chromium, beide Kanäle)
         if: steps.v.outputs.skip == 'false'
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-          node e2e/run.mjs
+          npm run build && node e2e/run.mjs
+          npm run build:store && node e2e/run.mjs
 
       - name: Paket und Release-Notizen
         if: steps.v.outputs.skip == 'false'
         run: |
           npm run package
+          npm run package:store
           node scripts/release-notes.mjs "${{ steps.v.outputs.version }}" > release-notes.md
           cat release-notes.md
+
+      # Store-Paket nur als Workflow-Artefakt (Upload in den Chrome Web Store erfolgt manuell).
+      # Nicht ans Release hängen: Der Windows-Updater nimmt das erste tenantry-*.zip.
+      - name: Store-Paket als Artefakt
+        if: steps.v.outputs.skip == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tenantry-store-${{ steps.v.outputs.version }}
+          path: tenantry-store-${{ steps.v.outputs.version }}.zip
 
       - name: GitHub-Release veröffentlichen
         if: steps.v.outputs.skip == 'false'

@@ -7,21 +7,23 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:store": "node scripts/build.mjs --channel=store",
     "dev": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build",
+    "check": "npm run typecheck && npm test && npm run build && npm run build:store",
     "e2e": "npm run build && node e2e/run.mjs",
     "version": "node scripts/sync-version.mjs && git add static/manifest.json CHANGELOG.md",
     "release:patch": "npm version patch -m \"Release v%s\"",
     "release:minor": "npm version minor -m \"Release v%s\"",
     "release:major": "npm version major -m \"Release v%s\"",
-    "package": "npm run build && cd dist && zip -qr ../tenantry-$npm_package_version.zip . && echo tenantry-$npm_package_version.zip"
+    "package": "node scripts/package.mjs github",
+    "package:store": "node scripts/package.mjs store"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.7",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "typescript": "~5.9.3",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   }
 }

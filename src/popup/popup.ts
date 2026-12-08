@@ -162,7 +162,10 @@ function renderTheme(): void {
 function showView(v: View): void {
   ui.view = v;
   const map: Record<View, string> = { main: 'viewMain', update: 'viewUpdate', backup: 'viewBackup', diag: 'viewDiag', more: 'viewMore' };
-  for (const [k, id] of Object.entries(map)) $(id).hidden = k !== v;
+  for (const [k, id] of Object.entries(map)) {
+    const el = document.getElementById(id); // viewUpdate fehlt im Store-Kanal
+    if (el) el.hidden = k !== v;
+  }
   const nav: Partial<Record<View, string>> = { backup: 'navBackup', diag: 'navDiag', more: 'navMore' };
   for (const [k, id] of Object.entries(nav)) {
     if (k === v) $(id).setAttribute('aria-current', 'page');
@@ -295,9 +298,22 @@ function render(): void {
     b.addEventListener('click', () => openCreate(q));
     nodes.push(b);
   }
-  if (!nodes.length) {
+  if (!nodes.length && !s.containers.length) {
+    // Erster Start: noch keine Container.
+    const b = h('button', { type: 'button', className: 'primary' }, icon(ICONS.plus), 'Ersten Container anlegen');
+    b.addEventListener('click', () => openCreate(''));
     nodes.push(
-      h('div', { className: 'empty' }, ui.filter === 'fav' ? 'Noch keine Favoriten – ★ an einem Container setzen.' : ui.filter === 'open' ? 'Kein Container hat offene Tabs.' : 'Noch keine Container.'),
+      h(
+        'div',
+        { className: 'empty' },
+        h('strong', {}, 'Noch keine Container'),
+        h('p', {}, 'Ein Container steht für einen Tenant, z. B. „Kunde Contoso“. Jeder hat eigene Anmeldungen und eine eigene Tab-Gruppe.'),
+        b,
+      ),
+    );
+  } else if (!nodes.length) {
+    nodes.push(
+      h('div', { className: 'empty' }, ui.filter === 'fav' ? 'Noch keine Favoriten – ★ an einem Container setzen.' : 'Kein Container hat offene Tabs.'),
     );
   }
   list.replaceChildren(...nodes);
@@ -636,17 +652,19 @@ async function init(): Promise<void> {
   $('navBackup').addEventListener('click', nav('backup'));
   $('navDiag').addEventListener('click', nav('diag'));
   $('navMore').addEventListener('click', nav('more'));
-  $('updateChip').addEventListener('click', () => showView('update'));
 
-  // Update
-  bind('updateCheck', async () => {
-    $('updateInfo').textContent = 'Prüfe …';
-    renderUpdate(await call<UpdateInfo>({ type: 'update:check' }));
-  });
-  bind('updateReload', async () => {
-    await call({ type: 'update:reload' });
-    window.close();
-  });
+  // Update (nur GitHub-Kanal; im Store aktualisiert Chrome selbst)
+  if (__CHANNEL__ === 'github') {
+    $('updateChip').addEventListener('click', () => showView('update'));
+    bind('updateCheck', async () => {
+      $('updateInfo').textContent = 'Prüfe …';
+      renderUpdate(await call<UpdateInfo>({ type: 'update:check' }));
+    });
+    bind('updateReload', async () => {
+      await call({ type: 'update:reload' });
+      window.close();
+    });
+  }
 
   // Sicherung
   bind('backupExport', async () => {
@@ -700,7 +718,7 @@ async function init(): Promise<void> {
   search.focus();
 
   // Status im Hintergrund nachladen
-  void call<UpdateInfo>({ type: 'update:status' }).then(renderUpdate, () => undefined);
+  if (__CHANNEL__ === 'github') void call<UpdateInfo>({ type: 'update:status' }).then(renderUpdate, () => undefined);
   void call<number | null>({ type: 'backup:status' }).then(renderBackup, () => undefined);
   const pollDiag = () => void call<DiagStatus>({ type: 'diag:status' }).then(renderDiag, () => undefined);
   pollDiag();

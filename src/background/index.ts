@@ -85,10 +85,17 @@ async function boot(): Promise<void> {
   await saveTabs();
   for (const tabId of state.tabs.keys()) updateBadge(tabId);
   void chrome.alarms.create('purge', { periodInMinutes: 1 });
-  // Update: GitHub alle 6 h fragen, Ordner jede Minute auf neue Dateien prüfen.
-  void chrome.alarms.create('update-check', { periodInMinutes: 60, delayInMinutes: 1 });
-  void chrome.alarms.create('update-disk', { periodInMinutes: 1 });
-  void showUpdateBadge();
+  if (__CHANNEL__ === 'github') {
+    // Update (nur entpackte Installation): GitHub alle 6 h fragen, Ordner jede Minute auf neue Dateien prüfen.
+    void chrome.alarms.create('update-check', { periodInMinutes: 60, delayInMinutes: 1 });
+    void chrome.alarms.create('update-disk', { periodInMinutes: 1 });
+    void showUpdateBadge();
+  } else {
+    // Store-Kanal: Updates kommen über den Chrome Web Store. Alarme einer früheren
+    // GitHub-Installation (gleiche ID nur bei Umstieg im selben Profil) entfernen.
+    void chrome.alarms.clear('update-check');
+    void chrome.alarms.clear('update-disk');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -310,11 +317,11 @@ chrome.webRequest.onSendHeaders.addListener(
       await whenSynced();
       if (state.tabs.get(details.tabId) !== cid) return;
       if (!staleRetry.allow(details.tabId, Date.now())) {
-        warn('Navigation mit veralteten Cookies, Wiederholungslimit erreicht', details.url, missing);
+        warn('Navigation mit veralteten Cookies, Wiederholungslimit erreicht', redactUrl(details.url), missing);
         diag('stale:limit', { tab: details.tabId, req: details.requestId, url: redactUrl(details.url), missing });
         return;
       }
-      log('Navigation mit veralteten Cookies wird wiederholt', details.url, missing);
+      log('Navigation mit veralteten Cookies wird wiederholt', redactUrl(details.url), missing);
       diag('stale:retry', { tab: details.tabId, req: details.requestId, url: redactUrl(details.url), missing });
       await chrome.tabs.update(details.tabId, { url: details.url }).catch(() => undefined);
     });
@@ -326,8 +333,10 @@ chrome.webRequest.onSendHeaders.addListener(
 chrome.cookies.onChanged.addListener(onNativeCookieChanged);
 
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === 'update-check') void checkForUpdate().catch((e) => warn('Update-Prüfung fehlgeschlagen', e));
-  if (a.name === 'update-disk') void ready.then(() => reloadIfUpdatedOnDisk(flush));
+  if (__CHANNEL__ === 'github') {
+    if (a.name === 'update-check') void checkForUpdate().catch((e) => warn('Update-Prüfung fehlgeschlagen', e));
+    if (a.name === 'update-disk') void ready.then(() => reloadIfUpdatedOnDisk(flush));
+  }
   if (a.name !== 'purge') return;
   void ready.then(async () => {
     for (const cid of purgeExpired()) await onJarChanged(cid);
@@ -461,21 +470,12 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
       return diagClear();
     case 'diag:export':
       return diagExport();
-    case 'update:status': {
-      // Popup geöffnet: Ordner prüfen und (gedrosselt) GitHub fragen.
-      if (await reloadIfUpdatedOnDisk(flush)) return getUpdateInfo();
-      void checkForUpdate().catch(() => undefined);
-      return getUpdateInfo();
-    }
+    case 'update:status':
     case 'update:check':
-      return checkForUpdate(true);
-    case 'update:reload': {
-      if (!(await reloadIfUpdatedOnDisk(flush))) {
-        const disk = await versionOnDisk();
-        throw new Error(`Im Erweiterungsordner liegt noch Version ${disk ?? '?'}. Zuerst Tenantry-Update.cmd ausführen.`);
-      }
-      return true;
-    }
+    case 'update:reload':
+      // Nur entpackte Installation (GitHub-Kanal); im Store aktualisiert Chrome selbst.
+      if (__CHANNEL__ === 'github') return handleUpdate(msg.type);
+      break;
     case 'backup:status':
       return lastBackupAt();
     case 'backup:export':
@@ -496,6 +496,24 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     }
   }
   throw new Error('Unbekannte Anfrage.');
+}
+
+async function handleUpdate(type: 'update:status' | 'update:check' | 'update:reload'): Promise<unknown> {
+  switch (type) {
+    case 'update:status':
+      // Popup geöffnet: Ordner prüfen und (gedrosselt) GitHub fragen.
+      if (await reloadIfUpdatedOnDisk(flush)) return getUpdateInfo();
+      void checkForUpdate().catch(() => undefined);
+      return getUpdateInfo();
+    case 'update:check':
+      return checkForUpdate(true);
+    case 'update:reload':
+      if (!(await reloadIfUpdatedOnDisk(flush))) {
+        const disk = await versionOnDisk();
+        throw new Error(`Im Erweiterungsordner liegt noch Version ${disk ?? '?'}. Zuerst Tenantry-Update.cmd ausführen.`);
+      }
+      return true;
+  }
 }
 
 // Beim Suspendieren des Workers ausstehende Cookie-Schreibvorgänge sichern.

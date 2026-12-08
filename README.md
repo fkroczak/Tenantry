@@ -16,8 +16,11 @@ Voraussetzung: Node.js ≥ 20.
 
 ```bash
 npm install
-npm run build        # erzeugt dist/
-npm run dev          # Watch-Modus
+npm run build        # erzeugt dist/ (GitHub-Kanal: entpackt, mit Updater)
+npm run build:store  # erzeugt dist/ für den Chrome Web Store (ohne key/Updater)
+npm run package      # tenantry-X.Y.Z.zip (GitHub-Release)
+npm run package:store  # tenantry-store-X.Y.Z.zip (Upload in den Chrome Web Store)
+npm run dev          # Watch-Modus mit Source Maps und Debug-Ausgaben
 npm test             # Unit-Tests (vitest)
 npm run typecheck
 npm run e2e          # End-to-End-Test (Playwright + Chromium + openssl nötig, siehe unten)
@@ -46,7 +49,7 @@ Popup → **„Sicherung“**: speichert die Container als Datei, wahlweise samt
 3. **„Entpackte Erweiterung laden“** klicken und den Ordner `dist/` auswählen.
 4. Tenantry an die Symbolleiste anheften (Puzzle-Symbol → Pin).
 
-Beim ersten Start legt Tenantry zwei Container an: **Tenant A** (blau) und **Tenant B** (orange).
+Beim ersten Start gibt es noch keine Container; das Popup bietet „Ersten Container anlegen“ an.
 Nach Code-Änderungen: neu bauen und in `chrome://extensions` auf ↻ klicken. Offene Container-Tabs werden dabei automatisch wieder zugeordnet und neu geladen.
 
 ## Bedienung (Popup)
@@ -71,7 +74,7 @@ Ein Tab, den man in die Gruppe eines anderen Containers zieht, wechselt den Cont
 Voraussetzung: zwei Konten aus **verschiedenen** Tenants, z. B. `admin@contoso.onmicrosoft.com` und `admin@fabrikam.onmicrosoft.com`.
 
 1. **Vorbereitung:** Am besten in einem frischen Chrome-Profil testen, oder vorher alle M365-Tabs schließen und sich in normalen Tabs bei Microsoft abmelden. Tabs ohne Container nutzen weiterhin Chromes normalen Cookie-Speicher.
-2. Popup öffnen → Startseite **„Microsoft 365 Admin Center“** → bei **Tenant A** auf **+ Tab** klicken.
+2. Popup öffnen → zwei Container **Tenant A** und **Tenant B** anlegen → Startseite **„Microsoft 365 Admin Center“** → bei **Tenant A** auf **+ Tab** klicken.
    * Ein Tab in der blauen Gruppe „Tenant A“ öffnet sich, das Symbol trägt das Badge „TE“.
    * Mit Konto **Contoso** anmelden (inkl. MFA).
 3. Popup → bei **Tenant B** auf **+ Tab** klicken → mit Konto **Fabrikam** anmelden.

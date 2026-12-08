@@ -11,6 +11,7 @@ async function extensionId(keyB64: string): Promise<string> {
 
 const TENANTRY_ID = 'lilkabchipnpplblekhiknflngomlmpk';
 
+// Gilt für das Quell-Manifest und den GitHub-Kanal; der Store-Build entfernt `key` (siehe channel.test.ts).
 describe('Manifest-Schlüssel', () => {
   it('ergibt die feste Erweiterungs-ID (Daten bleiben beim Laden aus anderem Ordner erhalten)', async () => {
     expect(typeof manifest.key).toBe('string');

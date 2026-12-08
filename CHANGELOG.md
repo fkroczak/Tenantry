@@ -6,6 +6,14 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 
 ## [Unreleased]
 
+### Geändert
+- **Zwei Build-Kanäle:** `npm run build` / `npm run package` (GitHub, entpackt, mit Updater) und `npm run build:store` / `npm run package:store` (Chrome Web Store: ohne `key`, ohne Windows-Updater, ohne Update-Prüfung und Selbst-Neuladen). Im Store aktualisiert Chrome die Erweiterung selbst.
+- **Neues Logo:** drei Kreise und ein „+“ in eigenen Farben (ersetzt die Kacheln in Microsoft-Farben). 128-px-Icon mit 16 px Rand nach Store-Vorgabe.
+- **Leerer erster Start:** statt der Beispiel-Container „Tenant A/B“ bietet das Popup „Ersten Container anlegen“ an.
+- Release-Pakete enthalten keine Source Maps mehr; Debug-Ausgaben nur noch im Entwicklungs-Build (`npm run dev`). Adressen in Log-Meldungen werden gekürzt (keine Anmelde-Parameter in der Konsole).
+- Paketprüfung beim Packen: bricht ab bei Source Maps, `.env`, Schlüsseln, Quellcode und (Store) Windows-Skripten, `key` oder Updater-Resten.
+- Entwicklungswerkzeuge aktualisiert (vitest 5, esbuild 0.28).
+
 ## [0.5.0] – 2026-11-20
 
 ### Geändert

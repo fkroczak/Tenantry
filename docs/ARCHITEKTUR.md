@@ -45,7 +45,9 @@
 | `src/content/main.ts` | Isolierung in der Seite (MAIN-World) |
 | `src/content/bridge.ts` | Vermittler Seite ↔ Service Worker (ISOLATED-World) |
 | `src/popup/*` | Popup-UI (ohne Framework) |
-| `scripts/build.mjs` | esbuild-Build nach `dist/`, erzeugt Icons |
+| `scripts/build.mjs`, `channel.mjs` | esbuild-Build nach `dist/`, Kanal `github` (entpackt, Updater, `key`) oder `store` (`--channel=store`) |
+| `scripts/package.mjs`, `package-rules.mjs` | ZIP je Kanal mit Inhaltsprüfung |
+| `scripts/render-icons.mjs` | PNG-Icons aus `static/icons/icon.svg` |
 | `test/*.test.ts` | Unit-Tests (vitest) |
 | `e2e/*` | End-to-End-Test mit echtem Chromium und lokalem HTTPS-Server |
 

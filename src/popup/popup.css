@@ -191,6 +191,8 @@ input[type='checkbox'] { accent-color: var(--accent); margin: 2px 0 0; }
 .swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--fg); }
 
 .empty { text-align: center; color: var(--muted); padding: 16px 8px; }
+.empty strong { display: block; color: var(--fg); margin-bottom: 4px; }
+.empty p { margin: 0 auto 12px; max-width: 30ch; line-height: 1.4; }
 .create-hit { width: 100%; justify-content: flex-start; border: 0; background: transparent; color: var(--accent-text); height: 34px; padding: 0 10px; }
 .create-hit:hover { background: var(--surface); }
 .keys { display: flex; gap: 14px; padding: 6px 14px 8px; margin: 0; }

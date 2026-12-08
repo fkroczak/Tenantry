@@ -73,12 +73,6 @@ export async function deleteJar(cid: string): Promise<void> {
   await Promise.all([chrome.storage.local.remove('jar:' + cid), chrome.storage.session.remove('sjar:' + cid)]);
 }
 
-export async function clearJar(cid: string): Promise<void> {
-  jars.set(cid, new Map());
-  dirty.add(cid);
-  await flush();
-}
-
 function scheduleSave(cid: string): void {
   dirty.add(cid);
   if (saveTimer) return;

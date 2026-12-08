@@ -10,7 +10,6 @@
  * (siehe groups.ts -> recoverFromGroups).
  */
 import { TAB_GROUP_COLORS, type Container, type ContainerColor } from '../shared/types';
-import { randomId } from './util';
 
 const K_CONTAINERS = 'containers';
 const K_TABS = 'tabMap';
@@ -23,26 +22,15 @@ export const state = {
   groups: new Map<number, string>(),
 };
 
-export async function loadState(): Promise<{ fresh: boolean; seeded: boolean }> {
+export async function loadState(): Promise<{ fresh: boolean }> {
   const local = await chrome.storage.local.get(K_CONTAINERS);
-  let seeded = false;
-  if (!Array.isArray(local[K_CONTAINERS])) {
-    // Erster Start: zwei Beispiel-Container für den Test anlegen.
-    const now = Date.now();
-    state.containers = [
-      { id: randomId('c'), name: 'Tenant A', color: 'blue', createdAt: now },
-      { id: randomId('c'), name: 'Tenant B', color: 'orange', createdAt: now + 1 },
-    ];
-    await saveContainers();
-    seeded = true;
-  } else {
-    state.containers = local[K_CONTAINERS] as Container[];
-  }
+  // Erster Start: keine Container – das Popup bietet an, den ersten anzulegen.
+  state.containers = Array.isArray(local[K_CONTAINERS]) ? (local[K_CONTAINERS] as Container[]) : [];
 
   const sess = await chrome.storage.session.get([K_TABS, K_GROUPS, K_BOOTED]);
   state.tabs = toNumMap(sess[K_TABS]);
   state.groups = toNumMap(sess[K_GROUPS]);
-  return { fresh: !sess[K_BOOTED], seeded };
+  return { fresh: !sess[K_BOOTED] };
 }
 
 function toNumMap(o: unknown): Map<number, string> {

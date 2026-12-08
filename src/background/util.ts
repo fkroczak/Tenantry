@@ -8,8 +8,9 @@ export function serialQueue() {
   };
 }
 
+/** Debug-Ausgabe, nur im Entwicklungs-Build (npm run dev); im Release entfernt. */
 export function log(...args: unknown[]): void {
-  console.debug('[Tenantry]', ...args);
+  if (__DEV__) console.debug('[Tenantry]', ...args);
 }
 
 export function warn(...args: unknown[]): void {
