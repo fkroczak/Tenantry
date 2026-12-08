@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-08 23:45 UTC
+Zuletzt aktualisiert: 2026-12-08 23:55 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -15,7 +15,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 | 6 Store-Material | offen | – |
 | 7 Marketing | offen | – |
 | 8 Finalisierung (Subagents) | offen | – |
-| Nebenlauf: Logo | 🟡 Runde 2 (8 minimale Entwürfe), Wahl offen | `icons/runde2/` |
+| Nebenlauf: Logo | 🟡 Runde 4 (Original-Idee, Risiko gesenkt), Wahl offen | `icons/runde4/` |
 
 ## Entscheidungen (Phase 1)
 1. Zwei Build-Kanäle: `store` und `github` (Build-Flag).
@@ -28,7 +28,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - **F2: Umsetzung Phase 2** (Build-Kanäle, Logging, Seed-Daten, toter Code, Paketprüfung) – siehe `02-debug-audit.md` → „Umsetzungsvorschlag“.
 
 ## Offene Fragen
-- Logo-Wahl: Runde 2 (D/F/H) oder Runde 3 (A3 Kontur, ggf. Kombination Toolbar = A3, Store/Icons = farbig).
+- Logo-Wahl: Runde 4 empfohlen (V4 oder V1); Alternativen Runde 2/3.
 - (für Phase 6) CWS-Händlerstatus „Trader / Non-Trader“ (DSA) – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt

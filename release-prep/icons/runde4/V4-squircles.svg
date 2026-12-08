@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><!-- Sehr runde Kacheln (fast Kreise), Plus oben rechts -->
+<rect x="66" y="66" width="54" height="54" rx="27" fill="#14B8A6"/>
+<rect x="8" y="66" width="54" height="54" rx="27" fill="#6366F1"/>
+<rect x="8" y="8" width="54" height="54" rx="27" fill="#EC4899"/>
+<path d="M93 14v42M72 35h42" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/><path d="M93 14v42M72 35h42" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
+</svg>
