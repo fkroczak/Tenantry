@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 00:05 UTC
+Zuletzt aktualisiert: 2026-12-09 00:25 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -9,7 +9,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 |---|---|---|
 | 1 Bestandsaufnahme | ✅ erledigt | `01-bestandsaufnahme.md` |
 | 2 Release-/Debug-Audit | ✅ erledigt (F2 umgesetzt) | `02-debug-audit.md` |
-| 3 UX/QA | offen | – |
+| 3 UX/QA | 🟡 Report fertig, Umsetzung wartet auf Freigabe F3 | `03-ux-qa.md` |
 | 4 Technik/Sicherheit | offen | – |
 | 5 i18n/Theme | offen | – |
 | 6 Store-Material | offen | – |
@@ -21,11 +21,12 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 1. Zwei Build-Kanäle: `store` und `github` (Build-Flag).
 2. Neues Logo; 10 Vorschläge erstellt.
 3. Neue Store-ID akzeptiert; Migration per Sicherungsdatei, Anleitung in Release Notes.
-4. Datenschutzerklärung auf GitHub (Pages); Publisher Filip Kroczak, Deutschland; Kontakt fkroczak@gmail.com.
+4. Datenschutzerklärung auf GitHub (Pages); Publisher Filip Kroczak, Deutschland; Kontakt **tenantry@kroczak.de** (Weiterleitung muss vom Entwickler eingerichtet und getestet werden).
+6. CWS-Händlerstatus: **kein Händler** (Non-Trader).
 5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
 ## Offene Freigaben
-- keine
+- **F3: Umsetzung Phase 3** (K2, W1–W5, W7–W11, N1, N2) – siehe `03-ux-qa.md`.
 
 ## Umsetzung F2 (verifiziert 2026-12-09)
 - Build-Kanäle `github`/`store` (esbuild `define` + `minifySyntax` für Dead-Code-Entfernung), Paketprüfung `scripts/package-rules.mjs`.
@@ -35,8 +36,10 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - Store-ZIP: 12 Dateien, ohne `key`, `.map`, `.ps1/.cmd`, ohne `api.github.com`.
 
 ## Offene Fragen
-- CWS-Händlerstatus „Trader / Non-Trader“ (DSA) – benötigt Eingabe des Entwicklers.
-- Öffentliche Kontakt-E-Mail: fkroczak@gmail.com oder Projekt-Alias?
+- W6 „Aktuellen Tab hierher“: nur umbenennen oder Original-Tab schließen?
+- K1 manuelle Tests mit echten Tenants – benötigt Eingabe des Entwicklers.
+- Postanschrift in der Datenschutzerklärung (Art. 13 DSGVO)? – benötigt Eingabe des Entwicklers.
+- Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
-Phase 3: UX/QA-Report `03-ux-qa.md` (read-only), Notizen in `03-qa-notizen.md` einarbeiten; danach Freigabe F3 einholen.
+Nach Freigabe F3: Fixes umsetzen, e2e um Tastatur-/a11y-Prüfungen erweitern, Screenshots aktualisieren. Danach Phase-4-Report.
