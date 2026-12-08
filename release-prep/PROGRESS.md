@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 00:25 UTC
+Zuletzt aktualisiert: 2026-12-09 00:40 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -38,7 +38,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 ## Offene Fragen
 - W6 „Aktuellen Tab hierher“: nur umbenennen oder Original-Tab schließen?
 - K1 manuelle Tests mit echten Tenants – benötigt Eingabe des Entwicklers.
-- Postanschrift in der Datenschutzerklärung (Art. 13 DSGVO)? – benötigt Eingabe des Entwicklers.
+- Kontaktangaben Datenschutzerklärung: A Name+E-Mail (empfohlen) / B +c/o-Adresse / C +Privatanschrift – benötigt Eingabe des Entwicklers. Kein Impressum, solange nicht geschäftsmäßig (keine Werbung/Einnahmen).
 - Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
