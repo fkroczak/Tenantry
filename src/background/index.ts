@@ -6,6 +6,8 @@
  * auf `ready`, bis der Zustand aus chrome.storage geladen ist.
  */
 import { parseSetCookie } from '../shared/cookies';
+import { tu } from '../shared/updateText';
+import { LANG_KEY, LocalizedError, isLangPref, loadLang, resolveLang, setLang, t } from '../shared/i18n';
 import { toTuple } from '../shared/payload';
 import { KNOWN_APP_ORIGINS, SCOPE_MATCH_PATTERNS, urlInScope } from '../shared/scope';
 import {
@@ -53,7 +55,18 @@ const ready: Promise<void> = boot().catch((e) => {
 
 registerDiagListeners(ready);
 
+// Sprachwahl aus dem Popup: Meldungen und Tooltips sofort umstellen.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !(LANG_KEY in changes)) return;
+  const v: unknown = changes[LANG_KEY]?.newValue;
+  setLang(resolveLang(isLangPref(v) ? v : 'auto'));
+  void ready.then(() => {
+    for (const tabId of state.tabs.keys()) updateBadge(tabId);
+  });
+});
+
 async function boot(): Promise<void> {
+  await loadLang();
   const { fresh } = await loadState();
   await loadJars(state.containers.map((c) => c.id));
 
@@ -120,7 +133,7 @@ function updateBadge(tabId: number): void {
   // null = Standard-Badge (z. B. „↑“ für ein verfügbares Update) anzeigen.
   chrome.action.setBadgeText({ tabId, text: c ? text : (null as unknown as string) }).catch(() => undefined);
   if (c) chrome.action.setBadgeBackgroundColor({ tabId, color: COLOR_HEX[c.color] }).catch(() => undefined);
-  chrome.action.setTitle({ tabId, title: c ? `Tenantry – Container: ${c.name}` : 'Tenantry' }).catch(() => undefined);
+  chrome.action.setTitle({ tabId, title: c ? t('badgeTitle', c.name) : t('actionTitle') }).catch(() => undefined);
 }
 
 /**
@@ -188,7 +201,7 @@ async function openInContainer(cid: string, url: string, base?: chrome.tabs.Tab)
     active: true,
     ...(base ? { windowId: base.windowId, index: base.index + 1 } : {}),
   });
-  if (tab.id === undefined) throw new Error('Tab konnte nicht erstellt werden.');
+  if (tab.id === undefined) throw new LocalizedError('errTabCreate');
   await assignTab(tab.id, cid);
   await chrome.tabs.update(tab.id, { url });
   return tab.id;
@@ -434,7 +447,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     }
     case 'container:create': {
       const name = validateName(msg.name);
-      if (!isValidColor(msg.color)) throw new Error('Ungültige Farbe.');
+      if (!isValidColor(msg.color)) throw new LocalizedError('errInvalidColor');
       const c = { id: randomId('c'), name, color: msg.color, createdAt: Date.now() };
       state.containers.push(c);
       await saveContainers();
@@ -442,10 +455,10 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     }
     case 'container:update': {
       const c = containerById(msg.id);
-      if (!c) throw new Error('Container nicht gefunden.');
+      if (!c) throw new LocalizedError('errContainerNotFound');
       if (msg.name !== undefined) c.name = validateName(msg.name, c.id);
       if (msg.color !== undefined) {
-        if (!isValidColor(msg.color)) throw new Error('Ungültige Farbe.');
+        if (!isValidColor(msg.color)) throw new LocalizedError('errInvalidColor');
         c.color = msg.color;
       }
       if (msg.favorite !== undefined) c.favorite = !!msg.favorite;
@@ -457,7 +470,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     }
     case 'container:delete': {
       const c = containerById(msg.id);
-      if (!c) throw new Error('Container nicht gefunden.');
+      if (!c) throw new LocalizedError('errContainerNotFound');
       const tabs = tabsOf(c.id);
       for (const t of tabs) state.tabs.delete(t);
       await saveTabs();
@@ -475,12 +488,12 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
       return true;
     }
     case 'container:openTab': {
-      if (!containerById(msg.id)) throw new Error('Container nicht gefunden.');
-      if (!/^https:\/\//.test(msg.url)) throw new Error('Nur https-URLs sind erlaubt.');
+      if (!containerById(msg.id)) throw new LocalizedError('errContainerNotFound');
+      if (!/^https:\/\//.test(msg.url)) throw new LocalizedError('errHttpsOnly');
       return openInContainer(msg.id, msg.url);
     }
     case 'tab:reopenIn': {
-      if (!containerById(msg.id)) throw new Error('Container nicht gefunden.');
+      if (!containerById(msg.id)) throw new LocalizedError('errContainerNotFound');
       const tab = await chrome.tabs.get(msg.tabId);
       const url = tab.url && /^https:\/\//.test(tab.url) ? tab.url : 'https://www.office.com/';
       return openInContainer(msg.id, url, tab);
@@ -506,7 +519,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     case 'backup:export':
       return exportBackup(!!msg.includeCookies);
     case 'backup:import': {
-      if (typeof msg.json !== 'string' || msg.json.length > 20_000_000) throw new Error('Ungültige Datei.');
+      if (typeof msg.json !== 'string' || msg.json.length > 20_000_000) throw new LocalizedError('errInvalidFile');
       const { result, changedCids } = await importBackup(msg.json);
       for (const cid of changedCids) await onJarChanged(cid);
       await adoptOpenGroups();
@@ -520,7 +533,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
       return true;
     }
   }
-  throw new Error('Unbekannte Anfrage.');
+  throw new LocalizedError('errUnknownRequest');
 }
 
 async function handleUpdate(type: 'update:status' | 'update:check' | 'update:reload'): Promise<unknown> {
@@ -535,7 +548,7 @@ async function handleUpdate(type: 'update:status' | 'update:check' | 'update:rel
     case 'update:reload':
       if (!(await reloadIfUpdatedOnDisk(flush))) {
         const disk = await versionOnDisk();
-        throw new Error(`Im Erweiterungsordner liegt noch Version ${disk ?? '?'}. Zuerst Tenantry-Update.cmd ausführen.`);
+        throw new Error(tu('errUpdateOnDisk', disk ?? '?'));
       }
       return true;
   }

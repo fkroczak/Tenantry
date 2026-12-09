@@ -9,6 +9,7 @@
  *    nur ein Entfernen der Erweiterung löscht sie.
  */
 import type { UpdateInfo } from '../shared/types';
+import { tu } from '../shared/updateText';
 import { warn } from './util';
 
 export const RELEASES_API = 'https://api.github.com/repos/fkroczak/Tenantry/releases/latest';
@@ -51,7 +52,7 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   let next: Partial<UpdateInfo>;
   try {
     const res = await fetch(RELEASES_API, { headers: { accept: 'application/vnd.github+json' }, cache: 'no-store' });
-    if (!res.ok) throw new Error(`GitHub antwortet mit ${res.status}`);
+    if (!res.ok) throw new Error(tu('errGithubStatus', res.status));
     const rel = (await res.json()) as {
       tag_name?: string;
       html_url?: string;
@@ -59,7 +60,7 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
       assets?: { name?: string; browser_download_url?: string }[];
     };
     const latest = String(rel.tag_name ?? '').replace(/^v/, '');
-    if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error('Unerwartete Antwort von GitHub');
+    if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error(tu('errGithubUnexpected'));
     const zip = rel.assets?.find((a) => /^tenantry-.*\.zip$/.test(a.name ?? ''));
     next = {
       latest,

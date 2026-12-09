@@ -9,6 +9,7 @@
  */
 import type { StoredCookie } from '../shared/cookies';
 import { isExpired } from '../shared/cookies';
+import { LocalizedError } from '../shared/i18n';
 import type { BackupResult, Container } from '../shared/types';
 import { applyCookies, flush, listCookies } from './jar';
 import { isValidColor, saveContainers, state } from './state';
@@ -66,7 +67,7 @@ export function planImport(
 ): { containers: Container[]; idMap: Map<string, string>; added: number; updated: number } {
   const file = raw as Partial<BackupFile>;
   if (!file || file.format !== BACKUP_FORMAT || !Array.isArray(file.containers)) {
-    throw new Error('Keine gültige Tenantry-Sicherung.');
+    throw new LocalizedError('errNotBackup');
   }
   const containers = current.map((c) => ({ ...c }));
   const idMap = new Map<string, string>();
@@ -105,7 +106,7 @@ export async function importBackup(json: string): Promise<{ result: BackupResult
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new Error('Datei ist kein gültiges JSON.');
+    throw new LocalizedError('errNotJson');
   }
   const plan = planImport(state.containers, raw);
   state.containers = plan.containers;

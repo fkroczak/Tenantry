@@ -94,7 +94,7 @@
       "$description": "Rahmen aufgeklappte Zeile",
       "$value": "#b9cdf6",
       "$extensions": {
-        "tenantry.dark": "#2f6b3f"
+        "tenantry.dark": "#2f4f7f"
       }
     },
     "ok": {
@@ -143,14 +143,6 @@
       "$value": "#1f5fd0",
       "$extensions": {
         "tenantry.dark": "#8cc8ff"
-      }
-    },
-    "fade": {
-      "$type": "color",
-      "$description": "Ausblendverlauf",
-      "$value": "rgb(255 255 255 / 0%)",
-      "$extensions": {
-        "tenantry.dark": "rgb(17 18 21 / 0%)"
       }
     }
   },

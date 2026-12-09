@@ -1,0 +1,392 @@
+{
+  "extName": {
+    "message": "Tenantry"
+  },
+  "extDescription": {
+    "message": "Mehrere Microsoft-365-Tenants parallel in einem Chrome-Profil – jeder in einem eigenen Container mit getrennten Anmeldungen."
+  },
+  "actionTitle": {
+    "message": "Tenantry"
+  },
+  "badgeTitle": {
+    "message": "Tenantry – Container: $1"
+  },
+  "badgeRuleError": {
+    "message": "Tenantry – Fehler beim Setzen der Regeln: $1"
+  },
+  "searchAria": {
+    "message": "Container durchsuchen"
+  },
+  "searchPlaceholderEmpty": {
+    "message": "Container suchen"
+  },
+  "searchPlaceholder_one": {
+    "message": "$1 Container durchsuchen"
+  },
+  "searchPlaceholder_other": {
+    "message": "$1 Container durchsuchen"
+  },
+  "clearSearch": {
+    "message": "Suche leeren"
+  },
+  "newContainer": {
+    "message": "Neuer Container"
+  },
+  "newNamePlaceholder": {
+    "message": "Name, z. B. Kunde Contoso"
+  },
+  "color": {
+    "message": "Farbe"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "create": {
+    "message": "Anlegen"
+  },
+  "save": {
+    "message": "Speichern"
+  },
+  "back": {
+    "message": "Zurück"
+  },
+  "filters": {
+    "message": "Filter"
+  },
+  "filterAll": {
+    "message": "Alle $1"
+  },
+  "filterOpen": {
+    "message": "Offen $1"
+  },
+  "filterFav": {
+    "message": "★ Favoriten $1"
+  },
+  "hits_one": {
+    "message": "$1 Treffer"
+  },
+  "hits_other": {
+    "message": "$1 Treffer"
+  },
+  "listAria": {
+    "message": "Container"
+  },
+  "keysSelect": {
+    "message": "wählen"
+  },
+  "keysOpen": {
+    "message": "Tab öffnen"
+  },
+  "keysBack": {
+    "message": "zurück"
+  },
+  "ruleErrorText": {
+    "message": "Tenantry konnte die Container-Regeln nicht setzen (das Symbol zeigt „!“). Lade die betroffenen Tabs neu. Hilft das nicht, lade Tenantry unter chrome://extensions neu."
+  },
+  "errNoResponse": {
+    "message": "Tenantry antwortet nicht. Schließ das Popup und öffne es erneut; hilft das nicht, lade Tenantry unter chrome://extensions neu."
+  },
+  "noContainer": {
+    "message": "Kein Container"
+  },
+  "chipTitleIn": {
+    "message": "Dieser Tab läuft im Container „$1“"
+  },
+  "chipTitleNone": {
+    "message": "Dieser Tab gehört zu keinem Container"
+  },
+  "appearance": {
+    "message": "Darstellung"
+  },
+  "themeAuto": {
+    "message": "Wie System"
+  },
+  "themeLight": {
+    "message": "Hell"
+  },
+  "themeDark": {
+    "message": "Dunkel"
+  },
+  "themeLabelAuto": {
+    "message": "Darstellung: wie System"
+  },
+  "themeLabelLight": {
+    "message": "Darstellung: hell"
+  },
+  "themeLabelDark": {
+    "message": "Darstellung: dunkel"
+  },
+  "themeBtnTitle": {
+    "message": "$1 (klicken zum Wechseln)"
+  },
+  "language": {
+    "message": "Sprache"
+  },
+  "langAuto": {
+    "message": "Wie System"
+  },
+  "favoritesSection": {
+    "message": "★ Favoriten"
+  },
+  "allSection": {
+    "message": "Alle · A–Z"
+  },
+  "createHit": {
+    "message": "Container „$1“ anlegen"
+  },
+  "emptyTitle": {
+    "message": "Noch keine Container"
+  },
+  "emptyText": {
+    "message": "Ein Container steht für einen Tenant, z. B. „Kunde Contoso“. Jeder hat eigene Anmeldungen und eine eigene Tab-Gruppe."
+  },
+  "emptyCreate": {
+    "message": "Ersten Container anlegen"
+  },
+  "emptyHint": {
+    "message": "Tipp: Öffne Microsoft 365 danach nur noch in Containern – eine Anmeldung im Container kann eine gleichzeitige Anmeldung in normalen Tabs beenden."
+  },
+  "emptyFav": {
+    "message": "Noch keine Favoriten – markiere einen Container mit ★."
+  },
+  "emptyOpen": {
+    "message": "Kein Container hat offene Tabs."
+  },
+  "favAdd": {
+    "message": "Zu Favoriten"
+  },
+  "favRemove": {
+    "message": "Aus Favoriten entfernen"
+  },
+  "favAria": {
+    "message": "$1: Favorit"
+  },
+  "tabsOpen_one": {
+    "message": "$1 Tab offen"
+  },
+  "tabsOpen_other": {
+    "message": "$1 Tabs offen"
+  },
+  "rowCurrent": {
+    "message": "aktueller Tab"
+  },
+  "plusTab": {
+    "message": "+ Tab"
+  },
+  "plusTabTitle": {
+    "message": "Neuer Tab: $1"
+  },
+  "quickOpenTitle": {
+    "message": "$1 in „$2“ öffnen"
+  },
+  "reopenHere": {
+    "message": "Seite hier neu öffnen"
+  },
+  "reopenHereTitle": {
+    "message": "Die Seite des aktuellen Tabs in einem neuen Tab dieses Containers öffnen"
+  },
+  "renameColor": {
+    "message": "Umbenennen / Farbe"
+  },
+  "delete": {
+    "message": "Löschen"
+  },
+  "deleteConfirm": {
+    "message": "Löschen? Anmeldungen gehen verloren"
+  },
+  "colorGrey": {
+    "message": "Grau"
+  },
+  "colorBlue": {
+    "message": "Blau"
+  },
+  "colorRed": {
+    "message": "Rot"
+  },
+  "colorYellow": {
+    "message": "Gelb"
+  },
+  "colorGreen": {
+    "message": "Grün"
+  },
+  "colorPink": {
+    "message": "Pink"
+  },
+  "colorPurple": {
+    "message": "Lila"
+  },
+  "colorCyan": {
+    "message": "Türkis"
+  },
+  "colorOrange": {
+    "message": "Orange"
+  },
+  "startAdmin": {
+    "message": "Microsoft 365 Admin Center"
+  },
+  "startOutlook": {
+    "message": "Outlook im Web"
+  },
+  "startHome": {
+    "message": "Microsoft 365 (Start)"
+  },
+  "startEntra": {
+    "message": "Microsoft Entra Admin Center"
+  },
+  "startAzure": {
+    "message": "Azure-Portal"
+  },
+  "backupHeading": {
+    "message": "Sicherung"
+  },
+  "backupIntro": {
+    "message": "Container bleiben bei Updates erhalten. Wird die Erweiterung entfernt, sind sie weg – dafür gibt es diese Datei."
+  },
+  "backupIncludeLogins": {
+    "message": "Anmeldungen einschließen"
+  },
+  "backupIncludeLoginsHint": {
+    "message": "Die Datei enthält dann Zugangstoken – bewahre sie sicher auf."
+  },
+  "backupSave": {
+    "message": "Sicherung speichern"
+  },
+  "backupLoad": {
+    "message": "Sicherung laden …"
+  },
+  "backupLast": {
+    "message": "Letzte Sicherung: $1"
+  },
+  "backupNone": {
+    "message": "Noch keine Sicherung gespeichert."
+  },
+  "backupRestored": {
+    "message": "Wiederhergestellt: $1 neue, $2 aktualisierte Container"
+  },
+  "backupRestoredCookies": {
+    "message": ", $1 Anmelde-Cookies"
+  },
+  "backupFileName": {
+    "message": "tenantry-sicherung"
+  },
+  "backupFileWithLogins": {
+    "message": "mit-anmeldungen"
+  },
+  "moreHeading": {
+    "message": "Mehr"
+  },
+  "startPageLabel": {
+    "message": "Startseite für „+ Tab“"
+  },
+  "externalIdp": {
+    "message": "Anmeldung über eigenen Anmeldedienst erlauben"
+  },
+  "externalIdpHint": {
+    "message": "Nur nötig, wenn deine Organisation die Anmeldung über ADFS, Okta o. Ä. führt. Chrome fragt dann nach Zugriff auf alle Websites; Tenantry ändert dort nur die Anmelde-Rücksprünge zu Microsoft und keine Inhalte."
+  },
+  "helpHeading": {
+    "message": "Hilfe"
+  },
+  "aboutText": {
+    "message": "Mehrere Microsoft-365-Tenants parallel – jeder Container mit eigenen Anmeldungen und eigener Tab-Gruppe."
+  },
+  "tip1": {
+    "message": "Öffne Microsoft 365 am besten nur noch in Containern: Eine Anmeldung im Container kann eine gleichzeitige Anmeldung in normalen Tabs beenden."
+  },
+  "tip2": {
+    "message": "Links und Pop-ups aus einem Container-Tab bleiben im Container, neue leere Tabs nicht."
+  },
+  "tip3": {
+    "message": "Speichere eine Sicherung, bevor du die Erweiterung entfernst – sonst sind die Container weg."
+  },
+  "linkGuide": {
+    "message": "Anleitung"
+  },
+  "linkPrivacy": {
+    "message": "Datenschutz"
+  },
+  "linkIssues": {
+    "message": "Problem melden"
+  },
+  "troubleshooting": {
+    "message": "Fehlerbehebung"
+  },
+  "clearSw": {
+    "message": "Service Worker der Microsoft-365-Seiten entfernen"
+  },
+  "clearSwHint": {
+    "message": "Hilft, wenn eine Seite in einem Container dauerhaft die falsche Sitzung zeigt."
+  },
+  "clearSwDone": {
+    "message": "Entfernt ✓"
+  },
+  "diagHeading": {
+    "message": "Diagnose"
+  },
+  "diagIntro": {
+    "message": "Zeichnet den Anmeldeablauf auf (Adressen, Weiterleitungen, Cookie-Namen) – ohne Cookie-Werte, Token oder Formularinhalte. Starten → Fehler nachstellen → Stoppen → Exportieren und dem Problembericht anhängen."
+  },
+  "diagStart": {
+    "message": "Aufzeichnung starten"
+  },
+  "diagStop": {
+    "message": "Aufzeichnung stoppen"
+  },
+  "diagExport": {
+    "message": "Exportieren"
+  },
+  "diagClear": {
+    "message": "Leeren"
+  },
+  "diagEntries_one": {
+    "message": "$1 Eintrag"
+  },
+  "diagEntries_other": {
+    "message": "$1 Einträge"
+  },
+  "diagRunning": {
+    "message": "läuft seit $1 (stoppt nach 30 Min.)"
+  },
+  "diagFileName": {
+    "message": "tenantry-diagnose"
+  },
+  "errTabCreate": {
+    "message": "Der Tab konnte nicht erstellt werden."
+  },
+  "errInvalidColor": {
+    "message": "Ungültige Farbe."
+  },
+  "errContainerNotFound": {
+    "message": "Container nicht gefunden."
+  },
+  "errHttpsOnly": {
+    "message": "Nur https-Adressen sind erlaubt."
+  },
+  "errInvalidFile": {
+    "message": "Ungültige Datei."
+  },
+  "errUnknownRequest": {
+    "message": "Unbekannte Anfrage."
+  },
+  "errNotBackup": {
+    "message": "Das ist keine gültige Tenantry-Sicherung."
+  },
+  "errNotJson": {
+    "message": "Die Datei ist kein gültiges JSON."
+  },
+  "errNameMissing": {
+    "message": "Der Name fehlt."
+  },
+  "errNameEmpty": {
+    "message": "Der Name darf nicht leer sein."
+  },
+  "errNameTooLong": {
+    "message": "Der Name ist zu lang (max. 40 Zeichen)."
+  },
+  "errNameExists": {
+    "message": "Ein Container namens „$1“ existiert bereits."
+  }
+}

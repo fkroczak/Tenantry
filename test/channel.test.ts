@@ -5,7 +5,7 @@ import { htmlFor, manifestFor } from '../scripts/channel.mjs';
 // @ts-expect-error – reines JS-Modul ohne Typen
 import { checkPackage } from '../scripts/package-rules.mjs';
 
-const REQUIRED = ['manifest.json', 'background.js', 'content-main.js', 'content-bridge.js', 'popup.html', 'popup.js', 'popup.css', 'theme.js'];
+const REQUIRED = ['manifest.json', 'background.js', 'content-main.js', 'content-bridge.js', 'popup.html', 'popup.js', 'popup.css', 'theme.js', '_locales/en/messages.json', '_locales/de/messages.json'];
 
 describe('Build-Kanäle', () => {
   it('Store-Manifest enthält keinen key, GitHub-Manifest behält ihn', () => {

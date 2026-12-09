@@ -10,7 +10,7 @@ const ALWAYS_FORBIDDEN = [
 ];
 const STORE_FORBIDDEN = [[/\.(ps1|cmd|bat|exe)$/, 'ausführbare Windows-Datei']];
 
-const REQUIRED = ['manifest.json', 'background.js', 'content-main.js', 'content-bridge.js', 'popup.html', 'popup.js', 'popup.css', 'theme.js'];
+const REQUIRED = ['manifest.json', 'background.js', 'content-main.js', 'content-bridge.js', 'popup.html', 'popup.js', 'popup.css', 'theme.js', '_locales/en/messages.json', '_locales/de/messages.json'];
 
 /**
  * @param {'store'|'github'} channel

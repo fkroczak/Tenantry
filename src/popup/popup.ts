@@ -4,7 +4,6 @@
  * Diagnose und Mehr. Farbschema automatisch oder per Knopf.
  */
 import {
-  COLOR_HEX,
   COLOR_LABEL,
   START_PAGES,
   TAB_GROUP_COLORS,
@@ -17,6 +16,8 @@ import {
   type Result,
   type UpdateInfo,
 } from '../shared/types';
+import { tu, type UpdateKey } from '../shared/updateText';
+import { LANG_KEY, collator, getLang, loadLang, t, tn, type LangPref, type MsgKey } from '../shared/i18n';
 
 type Item = Container & { tabCount: number };
 type Filter = 'all' | 'open' | 'fav';
@@ -27,7 +28,6 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const EXTERNAL_IDP_ORIGINS = ['https://*/*'];
 const START_KEY = 'popup.startPage';
 const THEME_KEY = 'tenantry.theme';
-const COLLATOR = new Intl.Collator('de', { sensitivity: 'base' });
 
 /** Website (GitHub Pages unter eigener Domain) und Problemberichte. */
 const SITE_URL = 'https://tenantry.kroczak.de/';
@@ -72,7 +72,7 @@ const ui = {
 
 async function call<T>(msg: PopupRequest): Promise<T> {
   const res = (await chrome.runtime.sendMessage(msg)) as Result<T> | undefined;
-  if (!res) throw new Error('Tenantry antwortet nicht. Popup schließen und erneut öffnen; hilft das nicht, Tenantry unter chrome://extensions neu laden.');
+  if (!res) throw new Error(t('errNoResponse'));
   if (!res.ok) throw new Error(res.error);
   return res.data;
 }
@@ -103,7 +103,7 @@ function icon(svg: string): HTMLSpanElement {
 }
 
 function dot(color: ContainerColor): HTMLSpanElement {
-  return h('span', { className: 'dot', style: `background:${COLOR_HEX[color]}` });
+  return h('span', { className: 'dot', style: `background:var(--group-${color})` });
 }
 
 function saveFile(content: string, name: string): void {
@@ -126,7 +126,7 @@ function highlighted(name: string, q: string): (Node | string)[] {
 }
 
 function startUrl(): string {
-  return ($('startPage') as HTMLSelectElement).value || START_PAGES[0].url;
+  return ($('startPage') as HTMLSelectElement).value || (START_PAGES[0]?.url ?? 'https://admin.microsoft.com/');
 }
 
 // ---------------------------------------------------------------------------
@@ -142,26 +142,26 @@ function getTheme(): Theme {
   }
 }
 
-function setTheme(t: Theme): void {
+function setTheme(theme: Theme): void {
   try {
-    if (t === 'auto') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, t);
+    if (theme === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, theme);
   } catch {
     /* nur für diese Sitzung */
   }
-  if (t === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = t;
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
   renderTheme();
 }
 
 function renderTheme(): void {
-  const t = getTheme();
-  const label = { auto: 'Darstellung: wie System', light: 'Darstellung: hell', dark: 'Darstellung: dunkel' }[t];
+  const theme = getTheme();
+  const label = t(({ auto: 'themeLabelAuto', light: 'themeLabelLight', dark: 'themeLabelDark' } as const)[theme]);
   const btn = $('themeBtn');
-  btn.replaceChildren(icon(ICONS[t]));
-  btn.title = `${label} (klicken zum Wechseln)`;
+  btn.replaceChildren(icon(ICONS[theme]));
+  btn.title = t('themeBtnTitle', label);
   btn.setAttribute('aria-label', label);
-  ($('themeSelect') as HTMLSelectElement).value = t;
+  ($('themeSelect') as HTMLSelectElement).value = theme;
 }
 
 // ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ async function refresh(): Promise<void> {
 }
 
 function sorted(list: Item[]): Item[] {
-  return [...list].sort((a, b) => COLLATOR.compare(a.name, b.name));
+  return [...list].sort((a, b) => collator().compare(a.name, b.name));
 }
 
 interface Row {
@@ -223,14 +223,14 @@ function computeRows(): { sections: { title: string; rows: Row[] }[]; hits: numb
       if (n.split(/[\s\-_.&/]+/).some((w) => w.startsWith(q))) return 1;
       return n.includes(q) ? 2 : 3;
     };
-    base = base.filter((c) => rank(c.name) < 3).sort((a, b) => rank(a.name) - rank(b.name) || COLLATOR.compare(a.name, b.name));
+    base = base.filter((c) => rank(c.name) < 3).sort((a, b) => rank(a.name) - rank(b.name) || collator().compare(a.name, b.name));
     return { sections: [{ title: '', rows: base.map((c) => ({ key: `r:${c.id}`, c, letter: '' })) }], hits: base.length };
   }
 
   const withLetters = (prefix: string, list: Item[]): Row[] => {
     let last = '';
     return list.map((c) => {
-      const l = c.name.charAt(0).toLocaleUpperCase('de');
+      const l = c.name.charAt(0).toLocaleUpperCase(getLang());
       const letter = l !== last ? l : '';
       last = l;
       return { key: `${prefix}:${c.id}`, c, letter };
@@ -242,8 +242,8 @@ function computeRows(): { sections: { title: string; rows: Row[] }[]; hits: numb
   }
   const favs = base.filter((c) => c.favorite);
   const sections = [];
-  if (favs.length) sections.push({ title: '★ Favoriten', rows: favs.map((c) => ({ key: `f:${c.id}`, c, letter: '' })) });
-  sections.push({ title: favs.length ? 'Alle · A–Z' : '', rows: withLetters('a', base) });
+  if (favs.length) sections.push({ title: t('favoritesSection'), rows: favs.map((c) => ({ key: `f:${c.id}`, c, letter: '' })) });
+  sections.push({ title: favs.length ? t('allSection') : '', rows: withLetters('a', base) });
   return { sections, hits: base.length };
 }
 
@@ -259,12 +259,12 @@ function render(): void {
   const chip = $('currentChip');
   const cur = s.current?.containerId ? s.containers.find((c) => c.id === s.current!.containerId) : undefined;
   chip.hidden = false;
-  chip.replaceChildren(...(cur ? [dot(cur.color), cur.name] : ['Kein Container']));
-  chip.title = cur ? `Dieser Tab läuft im Container „${cur.name}“` : 'Dieser Tab gehört zu keinem Container';
+  chip.replaceChildren(...(cur ? [dot(cur.color), cur.name] : [t('noContainer')]));
+  chip.title = cur ? t('chipTitleIn', cur.name) : t('chipTitleNone');
 
   // Suche
   const n = s.containers.length;
-  ($('search') as HTMLInputElement).placeholder = n ? `${n} Container durchsuchen` : 'Container suchen';
+  ($('search') as HTMLInputElement).placeholder = n ? tn('searchPlaceholder', n) : t('searchPlaceholderEmpty');
   // Leerer Zustand: Filter und Tastaturhinweise haben noch keine Funktion.
   $('filters').hidden = !n;
   $('keys').hidden = !n;
@@ -278,7 +278,7 @@ function render(): void {
     open: s.containers.filter((c) => c.tabCount > 0).length,
     fav: s.containers.filter((c) => c.favorite).length,
   };
-  const labels: Record<Filter, string> = { all: `Alle ${counts.all}`, open: `Offen ${counts.open}`, fav: `★ Favoriten ${counts.fav}` };
+  const labels: Record<Filter, string> = { all: t('filterAll', counts.all), open: t('filterOpen', counts.open), fav: t('filterFav', counts.fav) };
   $('filters').replaceChildren(
     ...(['all', 'open', 'fav'] as Filter[]).map((f) => {
       const b = h('button', { type: 'button' }, labels[f]);
@@ -296,7 +296,7 @@ function render(): void {
   const { sections, hits } = computeRows();
   const hitCount = $('hitCount');
   hitCount.hidden = !ui.query;
-  hitCount.textContent = hits === 1 ? '1 Treffer' : `${hits} Treffer`;
+  hitCount.textContent = tn('hits', hits);
 
   const keys = sections.flatMap((x) => x.rows.map((r) => r.key));
   if (ui.openKey && !keys.includes(ui.openKey)) ui.openKey = null;
@@ -310,27 +310,27 @@ function render(): void {
   }
   const q = ui.query.trim();
   if (q && !s.containers.some((c) => c.name.toLowerCase() === q.toLowerCase())) {
-    const b = h('button', { type: 'button', className: 'create-hit' }, icon(ICONS.plus), `Container „${q}“ anlegen`);
+    const b = h('button', { type: 'button', className: 'create-hit' }, icon(ICONS.plus), t('createHit', q));
     b.addEventListener('click', () => openCreate(q));
     nodes.push(b);
   }
   if (!nodes.length && !s.containers.length) {
     // Erster Start: noch keine Container.
-    const b = h('button', { type: 'button', className: 'primary' }, icon(ICONS.plus), 'Ersten Container anlegen');
+    const b = h('button', { type: 'button', className: 'primary' }, icon(ICONS.plus), t('emptyCreate'));
     b.addEventListener('click', () => openCreate(''));
     nodes.push(
       h(
         'div',
         { className: 'empty' },
-        h('strong', {}, 'Noch keine Container'),
-        h('p', {}, 'Ein Container steht für einen Tenant, z. B. „Kunde Contoso“. Jeder hat eigene Anmeldungen und eine eigene Tab-Gruppe.'),
+        h('strong', {}, t('emptyTitle')),
+        h('p', {}, t('emptyText')),
         b,
-        h('p', { className: 'small hint' }, 'Tipp: Microsoft 365 danach nur noch in Containern öffnen – eine Anmeldung im Container kann eine gleichzeitige Anmeldung in normalen Tabs beenden.'),
+        h('p', { className: 'small hint' }, t('emptyHint')),
       ),
     );
   } else if (!nodes.length) {
     nodes.push(
-      h('div', { className: 'empty' }, ui.filter === 'fav' ? 'Noch keine Favoriten – ★ an einem Container setzen.' : 'Kein Container hat offene Tabs.'),
+      h('div', { className: 'empty' }, ui.filter === 'fav' ? t('emptyFav') : t('emptyOpen')),
     );
   }
   // Fokus über das Neuzeichnen hinweg erhalten (Tastatur/Screenreader).
@@ -349,8 +349,8 @@ function row(r: Row, s: PopupState): HTMLDivElement {
   const open = ui.openKey === r.key;
   const isCurrent = s.current?.containerId === c.id;
 
-  const star = h('button', { type: 'button', className: 'star' + (c.favorite ? ' on' : ''), title: c.favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten' }, icon(ICONS.star));
-  star.setAttribute('aria-label', `${c.name}: Favorit`);
+  const star = h('button', { type: 'button', className: 'star' + (c.favorite ? ' on' : ''), title: c.favorite ? t('favRemove') : t('favAdd') }, icon(ICONS.star));
+  star.setAttribute('aria-label', t('favAria', c.name));
   star.setAttribute('aria-pressed', String(!!c.favorite));
   star.addEventListener('click', async (e) => {
     e.stopPropagation();
@@ -369,12 +369,12 @@ function row(r: Row, s: PopupState): HTMLDivElement {
     h('span', { className: 'letter' }, r.letter),
     dot(c.color),
     h('span', { className: 'name', title: c.name }, ...highlighted(c.name, ui.query.trim())),
-    h('span', { className: 'count', title: `${c.tabCount} Tabs offen` }, c.tabCount ? String(c.tabCount) : ''),
+    h('span', { className: 'count', title: tn('tabsOpen', c.tabCount) }, c.tabCount ? String(c.tabCount) : ''),
   );
   line.setAttribute('aria-expanded', String(open));
   line.setAttribute(
     'aria-label',
-    `${c.name}${isCurrent ? ', aktueller Tab' : ''}${c.tabCount ? `, ${c.tabCount} ${c.tabCount === 1 ? 'Tab' : 'Tabs'} offen` : ''}`,
+    `${c.name}${isCurrent ? `, ${t('rowCurrent')}` : ''}${c.tabCount ? `, ${tn('tabsOpen', c.tabCount)}` : ''}`,
   );
   line.addEventListener('click', () => {
     ui.openKey = open ? null : r.key;
@@ -399,11 +399,11 @@ async function openTab(cid: string, url: string): Promise<void> {
 }
 
 function actions(c: Item, s: PopupState): HTMLDivElement {
-  const plus = h('button', { type: 'button', className: 'primary', title: `Neuer Tab: ${START_PAGES.find((p) => p.url === startUrl())?.label ?? ''}` }, '+ Tab');
+  const plus = h('button', { type: 'button', className: 'primary', title: t('plusTabTitle', t(START_PAGES.find((p) => p.url === startUrl())?.label ?? 'startAdmin')) }, t('plusTab'));
   plus.addEventListener('click', () => void openTab(c.id, startUrl()));
   const apps = h('div', { className: 'apps' }, plus);
   for (const a of QUICK_APPS) {
-    const b = h('button', { type: 'button', title: `${a.label} in „${c.name}“ öffnen` }, a.label);
+    const b = h('button', { type: 'button', title: t('quickOpenTitle', a.label, c.name) }, a.label);
     b.addEventListener('click', () => void openTab(c.id, a.url));
     apps.append(b);
   }
@@ -411,7 +411,7 @@ function actions(c: Item, s: PopupState): HTMLDivElement {
   const tools = h('div', { className: 'tools' });
   const cur = s.current;
   if (cur && /^https?:/.test(cur.url ?? '') && cur.containerId !== c.id) {
-    const move = h('button', { type: 'button', title: 'Die Seite des aktuellen Tabs in einem neuen Tab dieses Containers öffnen' }, 'Seite hier neu öffnen');
+    const move = h('button', { type: 'button', title: t('reopenHereTitle') }, t('reopenHere'));
     move.addEventListener('click', async () => {
       try {
         await call({ type: 'tab:reopenIn', tabId: cur.tabId, id: c.id });
@@ -422,13 +422,13 @@ function actions(c: Item, s: PopupState): HTMLDivElement {
     });
     tools.append(move);
   }
-  const edit = h('button', { type: 'button' }, 'Umbenennen / Farbe');
+  const edit = h('button', { type: 'button' }, t('renameColor'));
   edit.addEventListener('click', () => {
     ui.editing = c.id;
     render();
   });
   const confirm = ui.confirmDelete === c.id;
-  const del = h('button', { type: 'button', className: 'del' + (confirm ? ' confirm' : '') }, confirm ? 'Löschen? Anmeldungen gehen verloren' : 'Löschen');
+  const del = h('button', { type: 'button', className: 'del' + (confirm ? ' confirm' : '') }, confirm ? t('deleteConfirm') : t('delete'));
   del.addEventListener('click', async () => {
     if (!confirm) {
       ui.confirmDelete = c.id;
@@ -458,7 +458,7 @@ function actions(c: Item, s: PopupState): HTMLDivElement {
 function swatches(selected: ContainerColor, onPick: (c: ContainerColor) => void): HTMLDivElement {
   const wrap = h('div', { className: 'swatches' });
   wrap.setAttribute('role', 'radiogroup');
-  wrap.setAttribute('aria-label', 'Farbe');
+  wrap.setAttribute('aria-label', t('color'));
   const pick = (b: HTMLButtonElement, col: ContainerColor) => {
     onPick(col);
     wrap.querySelectorAll<HTMLButtonElement>('.swatch').forEach((x) => {
@@ -467,10 +467,10 @@ function swatches(selected: ContainerColor, onPick: (c: ContainerColor) => void)
     });
   };
   for (const col of TAB_GROUP_COLORS) {
-    const b = h('button', { type: 'button', className: 'swatch', title: COLOR_LABEL[col], style: `background:${COLOR_HEX[col]}` });
+    const b = h('button', { type: 'button', className: 'swatch', title: t(COLOR_LABEL[col]), style: `background:var(--group-${col})` });
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(col === selected));
-    b.setAttribute('aria-label', COLOR_LABEL[col]);
+    b.setAttribute('aria-label', t(COLOR_LABEL[col]));
     b.tabIndex = col === selected ? 0 : -1;
     b.addEventListener('click', () => pick(b, col));
     wrap.append(b);
@@ -494,8 +494,8 @@ function swatches(selected: ContainerColor, onPick: (c: ContainerColor) => void)
 function editForm(c: Item): HTMLFormElement {
   let color = c.color;
   const name = h('input', { type: 'text', value: c.name, maxLength: 40, required: true });
-  name.setAttribute('aria-label', 'Name');
-  const cancel = h('button', { type: 'button', className: 'ghost' }, 'Abbrechen');
+  name.setAttribute('aria-label', t('name'));
+  const cancel = h('button', { type: 'button', className: 'ghost' }, t('cancel'));
   cancel.addEventListener('click', () => {
     ui.editing = null;
     render();
@@ -505,7 +505,7 @@ function editForm(c: Item): HTMLFormElement {
     { className: 'actions edit' },
     name,
     swatches(color, (x) => (color = x)),
-    h('div', { className: 'row end' }, cancel, h('button', { type: 'submit', className: 'primary' }, 'Speichern')),
+    h('div', { className: 'row end' }, cancel, h('button', { type: 'submit', className: 'primary' }, t('save'))),
   );
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -608,18 +608,18 @@ function renderUpdate(u: UpdateInfo): void {
   const chip = $('updateChip');
   chip.hidden = !u.available;
   chip.textContent = `${u.latest} ↑`;
-  chip.title = `Update auf v${u.latest} verfügbar`;
-  $('updateTitle').textContent = `Update verfügbar: v${u.current} → v${u.latest}`;
+  chip.title = tu('updateChipTitle', u.latest ?? '');
+  $('updateTitle').textContent = tu('updateTitle', u.current, u.latest ?? '');
   ($('updatePage') as HTMLAnchorElement).href = u.pageUrl;
   const zip = $('updateZip') as HTMLAnchorElement;
   zip.hidden = !u.zipUrl;
   if (u.zipUrl) zip.href = u.zipUrl;
-  const when = u.checkedAt ? new Date(u.checkedAt).toLocaleString() : 'nie';
+  const when = u.checkedAt ? new Date(u.checkedAt).toLocaleString(getLang()) : tu('never');
   $('updateInfo').textContent = u.error
-    ? `Prüfung fehlgeschlagen: ${u.error}`
+    ? tu('updateFailed', u.error)
     : u.available
-      ? `v${u.latest} verfügbar`
-      : `Aktuell (geprüft ${when})`;
+      ? tu('updateAvailable', u.latest ?? '')
+      : tu('updateCurrent', when);
 }
 
 /** Erinnerung nur, wenn es etwas zu sichern gibt und noch keine Sicherung existiert. */
@@ -630,17 +630,17 @@ function renderBackupDot(): void {
 function renderBackup(last: number | null): void {
   ui.lastBackup = last;
   renderBackupDot();
-  $('backupInfo').textContent = last ? `Letzte Sicherung: ${new Date(last).toLocaleString()}` : 'Noch keine Sicherung gespeichert.';
+  $('backupInfo').textContent = last ? t('backupLast', new Date(last).toLocaleString(getLang())) : t('backupNone');
 }
 
 function renderDiag(s: DiagStatus): void {
   ui.diagRecording = s.recording;
   const toggle = $('diagToggle');
-  toggle.textContent = s.recording ? 'Aufzeichnung stoppen' : 'Aufzeichnung starten';
+  toggle.textContent = s.recording ? t('diagStop') : t('diagStart');
   toggle.className = s.recording ? 'danger' : 'primary';
   $('diagDot').hidden = !s.recording;
-  const since = s.since ? new Date(s.since).toLocaleTimeString() : null;
-  $('diagInfo').textContent = `${s.count} Einträge` + (s.recording && since ? ` · läuft seit ${since} (stoppt nach 30 Min.)` : '');
+  const since = s.since ? new Date(s.since).toLocaleTimeString(getLang()) : null;
+  $('diagInfo').textContent = tn('diagEntries', s.count) + (s.recording && since ? ` · ${t('diagRunning', since)}` : '');
   ($('diagExport') as HTMLButtonElement).disabled = !s.count;
 }
 
@@ -659,7 +659,24 @@ function bind(id: string, fn: () => Promise<unknown> | void): void {
   });
 }
 
+/** Statische Texte aus popup.html (data-i18n*) in der gewählten Sprache setzen. */
+function applyStaticTexts(): void {
+  document.documentElement.lang = getLang();
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = t(el.dataset.i18n as MsgKey);
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria as MsgKey));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle as MsgKey);
+  for (const el of document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder as MsgKey);
+}
+
 async function init(): Promise<void> {
+  const langPref = await loadLang();
+  applyStaticTexts();
+  const langSel = $('langSelect') as HTMLSelectElement;
+  langSel.value = langPref;
+  langSel.addEventListener('change', async () => {
+    await chrome.storage.local.set({ [LANG_KEY]: langSel.value as LangPref });
+    location.reload();
+  });
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
   for (const b of document.querySelectorAll<HTMLButtonElement>('.back')) {
     b.replaceChildren(icon(ICONS.back));
@@ -674,7 +691,7 @@ async function init(): Promise<void> {
 
   // Startseite
   const sel = $('startPage') as HTMLSelectElement;
-  for (const p of START_PAGES) sel.append(h('option', { value: p.url }, p.label));
+  for (const p of START_PAGES) sel.append(h('option', { value: p.url }, t(p.label)));
   const stored = (await chrome.storage.local.get(START_KEY))[START_KEY];
   if (typeof stored === 'string' && START_PAGES.some((p) => p.url === stored)) sel.value = stored;
   sel.addEventListener('change', () => void chrome.storage.local.set({ [START_KEY]: sel.value }));
@@ -725,9 +742,10 @@ async function init(): Promise<void> {
 
   // Update (nur GitHub-Kanal; im Store aktualisiert Chrome selbst)
   if (__CHANNEL__ === 'github') {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-update]')) el.textContent = tu(el.dataset.i18nUpdate as UpdateKey);
     $('updateChip').addEventListener('click', () => showView('update'));
     bind('updateCheck', async () => {
-      $('updateInfo').textContent = 'Prüfe …';
+      $('updateInfo').textContent = tu('updateChecking');
       renderUpdate(await call<UpdateInfo>({ type: 'update:check' }));
     });
     bind('updateReload', async () => {
@@ -740,7 +758,7 @@ async function init(): Promise<void> {
   bind('backupExport', async () => {
     const withCookies = ($('backupCookies') as HTMLInputElement).checked;
     const json = await call<string>({ type: 'backup:export', includeCookies: withCookies });
-    saveFile(json, `tenantry-sicherung-${withCookies ? 'mit-anmeldungen-' : ''}${stamp()}.json`);
+    saveFile(json, `${t('backupFileName')}-${withCookies ? `${t('backupFileWithLogins')}-` : ''}${stamp()}.json`);
     renderBackup(await call<number | null>({ type: 'backup:status' }));
   });
   const file = $('backupFile') as HTMLInputElement;
@@ -752,7 +770,7 @@ async function init(): Promise<void> {
     try {
       const r = await call<BackupResult>({ type: 'backup:import', json: await f.text() });
       $('backupInfo').textContent =
-        `Wiederhergestellt: ${r.added} neue, ${r.updated} aktualisierte Container` + (r.cookies ? `, ${r.cookies} Anmelde-Cookies.` : '.');
+        t('backupRestored', r.added, r.updated) + (r.cookies ? t('backupRestoredCookies', r.cookies) : '') + '.';
       showError(null);
       await refresh();
     } catch (e) {
@@ -766,7 +784,7 @@ async function init(): Promise<void> {
     renderDiag(await call<DiagStatus>({ type: cur.recording ? 'diag:stop' : 'diag:start' }));
   });
   bind('diagClear', async () => renderDiag(await call<DiagStatus>({ type: 'diag:clear' })));
-  bind('diagExport', async () => saveFile(await call<string>({ type: 'diag:export' }), `tenantry-diagnose-${stamp()}.json`));
+  bind('diagExport', async () => saveFile(await call<string>({ type: 'diag:export' }), `${t('diagFileName')}-${stamp()}.json`));
 
   // Mehr
   $('externalIdp').addEventListener('change', async (e) => {
@@ -780,7 +798,7 @@ async function init(): Promise<void> {
   });
   bind('clearSw', async () => {
     await call({ type: 'maintenance:clearServiceWorkers' });
-    $('clearSw').textContent = 'Entfernt ✓';
+    $('clearSw').textContent = t('clearSwDone');
   });
 
   await refresh();

@@ -1,0 +1,419 @@
+{
+  "extName": {
+    "message": "Tenantry",
+    "description": "Extension name (store title). Max 75 characters."
+  },
+  "extDescription": {
+    "message": "Use multiple Microsoft 365 tenants side by side in one Chrome profile – each in its own container with separate sign-ins.",
+    "description": "Store summary. Max 132 characters."
+  },
+  "actionTitle": {
+    "message": "Tenantry",
+    "description": "Toolbar button tooltip."
+  },
+  "badgeTitle": {
+    "message": "Tenantry – container: $1",
+    "description": "Toolbar tooltip in a container tab. $1 = container name."
+  },
+  "badgeRuleError": {
+    "message": "Tenantry – rules could not be set: $1",
+    "description": "Toolbar tooltip after an error. $1 = technical error."
+  },
+  "searchAria": {
+    "message": "Search containers"
+  },
+  "searchPlaceholderEmpty": {
+    "message": "Search containers"
+  },
+  "searchPlaceholder_one": {
+    "message": "Search $1 container",
+    "description": "$1 = number of containers"
+  },
+  "searchPlaceholder_other": {
+    "message": "Search $1 containers",
+    "description": "$1 = number of containers"
+  },
+  "clearSearch": {
+    "message": "Clear search"
+  },
+  "newContainer": {
+    "message": "New container"
+  },
+  "newNamePlaceholder": {
+    "message": "Name, e.g. Customer Contoso"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "create": {
+    "message": "Create"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "filters": {
+    "message": "Filter"
+  },
+  "filterAll": {
+    "message": "All $1",
+    "description": "$1 = count"
+  },
+  "filterOpen": {
+    "message": "Open $1",
+    "description": "$1 = count of containers with open tabs"
+  },
+  "filterFav": {
+    "message": "★ Favorites $1",
+    "description": "$1 = count"
+  },
+  "hits_one": {
+    "message": "$1 match"
+  },
+  "hits_other": {
+    "message": "$1 matches"
+  },
+  "listAria": {
+    "message": "Containers"
+  },
+  "keysSelect": {
+    "message": "select",
+    "description": "keyboard hint ↑↓"
+  },
+  "keysOpen": {
+    "message": "open tab",
+    "description": "keyboard hint Enter"
+  },
+  "keysBack": {
+    "message": "back",
+    "description": "keyboard hint Esc"
+  },
+  "ruleErrorText": {
+    "message": "Tenantry couldn't set the container rules (the icon shows “!”). Reload the affected tabs. If that doesn't help, reload Tenantry at chrome://extensions."
+  },
+  "errNoResponse": {
+    "message": "Tenantry isn't responding. Close and reopen the popup; if that doesn't help, reload Tenantry at chrome://extensions."
+  },
+  "noContainer": {
+    "message": "No container",
+    "description": "Chip in the header"
+  },
+  "chipTitleIn": {
+    "message": "This tab runs in container “$1”",
+    "description": "$1 = container name"
+  },
+  "chipTitleNone": {
+    "message": "This tab isn't in a container"
+  },
+  "appearance": {
+    "message": "Appearance"
+  },
+  "themeAuto": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "themeLabelAuto": {
+    "message": "Appearance: system"
+  },
+  "themeLabelLight": {
+    "message": "Appearance: light"
+  },
+  "themeLabelDark": {
+    "message": "Appearance: dark"
+  },
+  "themeBtnTitle": {
+    "message": "$1 (click to switch)",
+    "description": "$1 = current appearance label"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "langAuto": {
+    "message": "System"
+  },
+  "favoritesSection": {
+    "message": "★ Favorites"
+  },
+  "allSection": {
+    "message": "All · A–Z"
+  },
+  "createHit": {
+    "message": "Create container “$1”",
+    "description": "$1 = search text"
+  },
+  "emptyTitle": {
+    "message": "No containers yet"
+  },
+  "emptyText": {
+    "message": "A container stands for one tenant, e.g. “Customer Contoso”. Each has its own sign-ins and its own tab group."
+  },
+  "emptyCreate": {
+    "message": "Create first container"
+  },
+  "emptyHint": {
+    "message": "Tip: from then on, open Microsoft 365 only in containers – signing in inside a container can end a simultaneous sign-in in regular tabs."
+  },
+  "emptyFav": {
+    "message": "No favorites yet – mark a container with ★."
+  },
+  "emptyOpen": {
+    "message": "No container has open tabs."
+  },
+  "favAdd": {
+    "message": "Add to favorites"
+  },
+  "favRemove": {
+    "message": "Remove from favorites"
+  },
+  "favAria": {
+    "message": "$1: favorite",
+    "description": "$1 = container name"
+  },
+  "tabsOpen_one": {
+    "message": "$1 tab open"
+  },
+  "tabsOpen_other": {
+    "message": "$1 tabs open"
+  },
+  "rowCurrent": {
+    "message": "current tab",
+    "description": "screen reader suffix"
+  },
+  "plusTab": {
+    "message": "+ Tab"
+  },
+  "plusTabTitle": {
+    "message": "New tab: $1",
+    "description": "$1 = start page"
+  },
+  "quickOpenTitle": {
+    "message": "Open $1 in “$2”",
+    "description": "$1 = app, $2 = container"
+  },
+  "reopenHere": {
+    "message": "Open page here"
+  },
+  "reopenHereTitle": {
+    "message": "Open the current tab's page in a new tab of this container"
+  },
+  "renameColor": {
+    "message": "Rename / color"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "deleteConfirm": {
+    "message": "Delete? Sign-ins will be lost"
+  },
+  "colorGrey": {
+    "message": "Grey"
+  },
+  "colorBlue": {
+    "message": "Blue"
+  },
+  "colorRed": {
+    "message": "Red"
+  },
+  "colorYellow": {
+    "message": "Yellow"
+  },
+  "colorGreen": {
+    "message": "Green"
+  },
+  "colorPink": {
+    "message": "Pink"
+  },
+  "colorPurple": {
+    "message": "Purple"
+  },
+  "colorCyan": {
+    "message": "Cyan"
+  },
+  "colorOrange": {
+    "message": "Orange"
+  },
+  "startAdmin": {
+    "message": "Microsoft 365 admin center"
+  },
+  "startOutlook": {
+    "message": "Outlook on the web"
+  },
+  "startHome": {
+    "message": "Microsoft 365 (home)"
+  },
+  "startEntra": {
+    "message": "Microsoft Entra admin center"
+  },
+  "startAzure": {
+    "message": "Azure portal"
+  },
+  "backupHeading": {
+    "message": "Backup"
+  },
+  "backupIntro": {
+    "message": "Containers survive updates. If the extension is removed, they're gone – that's what this file is for."
+  },
+  "backupIncludeLogins": {
+    "message": "Include sign-ins"
+  },
+  "backupIncludeLoginsHint": {
+    "message": "The file will then contain access tokens – keep it safe."
+  },
+  "backupSave": {
+    "message": "Save backup"
+  },
+  "backupLoad": {
+    "message": "Load backup …"
+  },
+  "backupLast": {
+    "message": "Last backup: $1",
+    "description": "$1 = date and time"
+  },
+  "backupNone": {
+    "message": "No backup saved yet."
+  },
+  "backupRestored": {
+    "message": "Restored: $1 new, $2 updated containers"
+  },
+  "backupRestoredCookies": {
+    "message": ", $1 sign-in cookies"
+  },
+  "backupFileName": {
+    "message": "tenantry-backup",
+    "description": "file name prefix, no spaces"
+  },
+  "backupFileWithLogins": {
+    "message": "with-sign-ins",
+    "description": "file name part, no spaces"
+  },
+  "moreHeading": {
+    "message": "More"
+  },
+  "startPageLabel": {
+    "message": "Start page for “+ Tab”"
+  },
+  "externalIdp": {
+    "message": "Allow sign-in via your own identity provider"
+  },
+  "externalIdpHint": {
+    "message": "Only needed if your organization signs in through ADFS, Okta or similar. Chrome then asks for access to all websites; Tenantry only adjusts the sign-in redirects back to Microsoft there and changes no content."
+  },
+  "helpHeading": {
+    "message": "Help"
+  },
+  "aboutText": {
+    "message": "Multiple Microsoft 365 tenants side by side – each container with its own sign-ins and its own tab group."
+  },
+  "tip1": {
+    "message": "Preferably open Microsoft 365 only in containers: signing in inside a container can end a simultaneous sign-in in regular tabs."
+  },
+  "tip2": {
+    "message": "Links and pop-ups from a container tab stay in the container; new empty tabs don't."
+  },
+  "tip3": {
+    "message": "Save a backup before removing the extension – otherwise the containers are gone."
+  },
+  "linkGuide": {
+    "message": "Guide"
+  },
+  "linkPrivacy": {
+    "message": "Privacy"
+  },
+  "linkIssues": {
+    "message": "Report a problem"
+  },
+  "troubleshooting": {
+    "message": "Troubleshooting"
+  },
+  "clearSw": {
+    "message": "Remove service workers of Microsoft 365 sites"
+  },
+  "clearSwHint": {
+    "message": "Helps if a page in a container keeps showing the wrong session."
+  },
+  "clearSwDone": {
+    "message": "Removed ✓"
+  },
+  "diagHeading": {
+    "message": "Diagnostics"
+  },
+  "diagIntro": {
+    "message": "Records the sign-in flow (addresses, redirects, cookie names) – without cookie values, tokens or form contents. Start → reproduce the problem → stop → export and attach it to your problem report."
+  },
+  "diagStart": {
+    "message": "Start recording"
+  },
+  "diagStop": {
+    "message": "Stop recording"
+  },
+  "diagExport": {
+    "message": "Export"
+  },
+  "diagClear": {
+    "message": "Clear"
+  },
+  "diagEntries_one": {
+    "message": "$1 entry"
+  },
+  "diagEntries_other": {
+    "message": "$1 entries"
+  },
+  "diagRunning": {
+    "message": "running since $1 (stops after 30 min)",
+    "description": "$1 = time"
+  },
+  "diagFileName": {
+    "message": "tenantry-diagnostics",
+    "description": "file name prefix"
+  },
+  "errTabCreate": {
+    "message": "Couldn't create the tab."
+  },
+  "errInvalidColor": {
+    "message": "Invalid color."
+  },
+  "errContainerNotFound": {
+    "message": "Container not found."
+  },
+  "errHttpsOnly": {
+    "message": "Only https addresses are allowed."
+  },
+  "errInvalidFile": {
+    "message": "Invalid file."
+  },
+  "errUnknownRequest": {
+    "message": "Unknown request."
+  },
+  "errNotBackup": {
+    "message": "This isn't a valid Tenantry backup."
+  },
+  "errNotJson": {
+    "message": "The file isn't valid JSON."
+  },
+  "errNameMissing": {
+    "message": "Name is missing."
+  },
+  "errNameEmpty": {
+    "message": "The name can't be empty."
+  },
+  "errNameTooLong": {
+    "message": "The name is too long (max. 40 characters)."
+  },
+  "errNameExists": {
+    "message": "A container named “$1” already exists.",
+    "description": "$1 = name"
+  }
+}

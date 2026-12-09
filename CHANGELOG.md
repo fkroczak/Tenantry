@@ -18,6 +18,12 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 - Löschen fragt „Löschen? Anmeldungen gehen verloren“ und setzt sich nach 4 s zurück.
 - Darstellung „Wie System“ statt „Wie Windows“; verständlichere Fehlermeldungen; Hinweis im Popup, wenn Regeln nicht gesetzt werden konnten (Symbol „!“).
 
+### Sprache und Darstellung
+- **Englisch und Deutsch:** Popup, Meldungen und Store-Texte in beiden Sprachen (`_locales`, Standard Englisch). Unter „Mehr → Sprache“ wählbar: wie System, Deutsch oder English. Die deutschen Texte duzen jetzt.
+- Farben als Design-Tokens mit `light-dark()`; die Container-Farbpunkte entsprechen im Dunkelmodus Chromes Tab-Gruppen-Farben. Rahmen der aufgeklappten Zeile im Dunkelmodus blau statt grün.
+- Unterstützung für den Windows-Kontrastmodus (`forced-colors`).
+- Mindestversion Chrome 123 (vorher 121).
+
 ### Berechtigungen und Sicherheit
 - Berechtigung `tabs` entfernt: Tenantry sieht die Adressen anderer Websites nicht mehr. „Seite hier neu öffnen“ erscheint nur noch auf Microsoft-Seiten.
 - `declarativeNetRequestWithHostAccess` statt `declarativeNetRequest`: Die Installationswarnung „Inhalte auf allen Seiten blockieren“ entfällt.

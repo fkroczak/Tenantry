@@ -17,7 +17,7 @@ const dev = watch;
 
 const common = {
   bundle: true,
-  target: 'chrome121',
+  target: 'chrome123',
   // Source Maps nur in der Entwicklung; Release-Pakete enthalten keine.
   sourcemap: dev ? 'linked' : false,
   logLevel: 'info',
@@ -44,6 +44,8 @@ async function copyStatic() {
   await writeFile(resolve(out, 'popup.html'), htmlFor(channel, html));
   await cp(resolve(root, 'src/popup/popup.css'), resolve(out, 'popup.css'));
   await cp(resolve(root, 'src/popup/theme.js'), resolve(out, 'theme.js'));
+  // Übersetzungen: Chrome liest daraus Name/Beschreibung, das Popup bündelt sie zusätzlich.
+  await cp(resolve(root, 'static/_locales'), resolve(out, '_locales'), { recursive: true });
   await cp(resolve(root, 'static/icons'), resolve(out, 'icons'), {
     recursive: true,
     filter: (src) => !src.endsWith('.svg'),

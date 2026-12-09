@@ -1,3 +1,4 @@
+import type { MsgKey } from './i18n';
 import type { CookieTuple } from './payload';
 
 export const TAB_GROUP_COLORS = [
@@ -26,16 +27,17 @@ export const COLOR_HEX: Record<ContainerColor, string> = {
   orange: '#fa903e',
 };
 
-export const COLOR_LABEL: Record<ContainerColor, string> = {
-  grey: 'Grau',
-  blue: 'Blau',
-  red: 'Rot',
-  yellow: 'Gelb',
-  green: 'Grün',
-  pink: 'Pink',
-  purple: 'Lila',
-  cyan: 'Türkis',
-  orange: 'Orange',
+/** Übersetzungsschlüssel der Farbnamen (siehe static/_locales). */
+export const COLOR_LABEL: Record<ContainerColor, MsgKey> = {
+  grey: 'colorGrey',
+  blue: 'colorBlue',
+  red: 'colorRed',
+  yellow: 'colorYellow',
+  green: 'colorGreen',
+  pink: 'colorPink',
+  purple: 'colorPurple',
+  cyan: 'colorCyan',
+  orange: 'colorOrange',
 };
 
 export interface Container {
@@ -47,13 +49,13 @@ export interface Container {
   favorite?: boolean;
 }
 
-export const START_PAGES = [
-  { label: 'Microsoft 365 Admin Center', url: 'https://admin.microsoft.com/' },
-  { label: 'Outlook Web', url: 'https://outlook.office.com/mail/' },
-  { label: 'Microsoft 365 (Start)', url: 'https://www.office.com/' },
-  { label: 'Entra Admin Center', url: 'https://entra.microsoft.com/' },
-  { label: 'Azure-Portal', url: 'https://portal.azure.com/' },
-] as const;
+export const START_PAGES: readonly { label: MsgKey; url: string }[] = [
+  { label: 'startAdmin', url: 'https://admin.microsoft.com/' },
+  { label: 'startOutlook', url: 'https://outlook.office.com/mail/' },
+  { label: 'startHome', url: 'https://www.office.com/' },
+  { label: 'startEntra', url: 'https://entra.microsoft.com/' },
+  { label: 'startAzure', url: 'https://portal.azure.com/' },
+];
 
 // ---- Nachrichten -----------------------------------------------------------
 

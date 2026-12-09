@@ -9,6 +9,7 @@
  * Neustart wird die Zuordnung über die Titel der Tab-Gruppen rekonstruiert
  * (siehe groups.ts -> recoverFromGroups).
  */
+import { LocalizedError } from '../shared/i18n';
 import { TAB_GROUP_COLORS, type Container, type ContainerColor } from '../shared/types';
 
 const K_CONTAINERS = 'containers';
@@ -76,12 +77,12 @@ export function isValidColor(c: unknown): c is ContainerColor {
 }
 
 export function validateName(name: unknown, exceptId?: string): string {
-  if (typeof name !== 'string') throw new Error('Name fehlt.');
+  if (typeof name !== 'string') throw new LocalizedError('errNameMissing');
   const n = name.trim().replace(/\s+/g, ' ');
-  if (!n) throw new Error('Name darf nicht leer sein.');
-  if (n.length > 40) throw new Error('Name ist zu lang (max. 40 Zeichen).');
+  if (!n) throw new LocalizedError('errNameEmpty');
+  if (n.length > 40) throw new LocalizedError('errNameTooLong');
   if (state.containers.some((c) => c.id !== exceptId && c.name.toLowerCase() === n.toLowerCase())) {
-    throw new Error(`Ein Container namens „${n}“ existiert bereits.`);
+    throw new LocalizedError('errNameExists', n);
   }
   return n;
 }

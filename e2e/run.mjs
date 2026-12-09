@@ -323,6 +323,19 @@ try {
   check('Popup: Container-Zeilen sind Buttons, keine Listbox', ui.lineIsButton && ui.listbox === 0, JSON.stringify(ui));
   await ext.click('#navHelp');
   check('Popup: Diagnose über „Hilfe“ erreichbar', await ext.isVisible('#diagToggle'), '');
+  // Sprachwahl (Phase 5): Deutsch/Englisch umschaltbar, Fehler des Service Workers folgen.
+  for (const [lang, navText, errRe] of [
+    ['de', 'Hilfe', /nicht gefunden/],
+    ['en', 'Help', /not found/],
+  ]) {
+    await ext.evaluate((l) => chrome.storage.local.set({ 'ui.lang': l }), lang);
+    await ext.reload();
+    await ext.waitForSelector('.item .line');
+    const got = await ext.evaluate(() => ({ lang: document.documentElement.lang, nav: document.querySelector('#navHelp span')?.textContent }));
+    const err = await send({ type: 'container:delete', id: 'gibt-es-nicht' });
+    check(`Sprache ${lang}: Popup und Meldungen`, got.lang === lang && got.nav === navText && !err.ok && errRe.test(err.error), JSON.stringify({ got, err }));
+  }
+  await ext.evaluate(() => chrome.storage.local.remove('ui.lang'));
   const upd = await send({ type: 'update:status' });
   if (channel === 'github') check('Update-Status abrufbar', upd.ok && upd.data.current === builtManifest.version, JSON.stringify(upd));
   else check('Store-Kanal: keine Update-Funktion', !upd.ok, JSON.stringify(upd));

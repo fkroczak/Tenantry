@@ -45,6 +45,6 @@ describe('planImport', () => {
   });
 
   it('lehnt fremde Dateien ab', () => {
-    expect(() => planImport(seeded, { format: 'tenantry-diagnose/1' })).toThrow(/Sicherung/);
+    expect(() => planImport(seeded, { format: 'tenantry-diagnose/1' })).toThrow(/Tenantry/);
   });
 });

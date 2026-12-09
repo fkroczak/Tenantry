@@ -8,6 +8,7 @@ import { diag } from './diag';
 import { listCookies } from './jar';
 import { buildTabRules } from './rules';
 import { state } from './state';
+import { t } from '../shared/i18n';
 import { warn } from './util';
 
 type Rule = chrome.declarativeNetRequest.Rule;
@@ -110,7 +111,7 @@ async function flushDirty(): Promise<void> {
     if (lastRuleError) {
       lastRuleError = null;
       void chrome.action.setBadgeText({ text: '' });
-      void chrome.action.setTitle({ title: 'Tenantry' });
+      void chrome.action.setTitle({ title: t('actionTitle') });
     }
   } catch (e) {
     lastRuleError = String(e);
@@ -123,6 +124,6 @@ async function flushDirty(): Promise<void> {
       else tabRuleIds.delete(tabId);
     }
     void chrome.action.setBadgeText({ text: '!' });
-    void chrome.action.setTitle({ title: `Tenantry – Fehler beim Setzen der Regeln: ${String(e)}` });
+    void chrome.action.setTitle({ title: t('badgeRuleError', String(e)) });
   }
 }

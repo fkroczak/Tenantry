@@ -1,75 +1,42 @@
-/* Tenantry-Popup – Entwurf „Graphite“ (dunkel) mit heller Variante.
-   Farbschema: automatisch nach Windows/Chrome, per Knopf überschreibbar
-   (html[data-theme="light" | "dark"]). */
+/* Tenantry-Popup – Entwurf „Graphite“ mit heller und dunkler Variante.
+   Farbschema: wie System (prefers-color-scheme), per Einstellung
+   überschreibbar (html[data-theme="light" | "dark"]).
+   Alle Farben stehen nur hier als Tokens; light-dark(hell, dunkel) folgt
+   color-scheme. Quelle der Werte: release-prep/05-design-tokens.json. */
 
 :root {
-  --bg: #ffffff;
-  --surface: #f3f4f6;
-  --surface-2: #e7e9ed;
-  --line: #e2e4e8;
-  --fg: #16181d;
-  --muted: #5d626b;
-  --faint: #6b7079; /* ≥ 4,5:1 auf --bg und --surface (WCAG AA) */
-  --accent: #1f6feb;
-  --accent-fg: #ffffff;
-  --accent-text: #1f5fd0;
-  --sel: #eef3fe;
-  --sel-line: #b9cdf6;
-  --ok: #146c2e;
-  --ok-bg: #e3f4e8;
-  --warn: #b45309;
-  --danger: #c62828;
-  --danger-bg: #fdecec;
-  --mark: #1f5fd0;
-  --fade: rgb(255 255 255 / 0%);
-  color-scheme: light;
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #111215);
+  --surface: light-dark(#f3f4f6, #1a1c21);
+  --surface-2: light-dark(#e7e9ed, #262931);
+  --line: light-dark(#e2e4e8, #2a2d35);
+  --fg: light-dark(#16181d, #ececf1);
+  --muted: light-dark(#5d626b, #a3a8b3);
+  --faint: light-dark(#6b7079, #8c919c); /* ≥ 4,5:1 auf --bg und --surface (WCAG AA) */
+  --accent: light-dark(#1f6feb, #8cc8ff);
+  --accent-fg: light-dark(#ffffff, #0b1220);
+  --accent-text: light-dark(#1f5fd0, #8cc8ff);
+  --sel: light-dark(#eef3fe, #1a1c21);
+  --sel-line: light-dark(#b9cdf6, #2f4f7f);
+  --ok: light-dark(#146c2e, #9be3a6);
+  --ok-bg: light-dark(#e3f4e8, #16301d);
+  --warn: light-dark(#b45309, #ffb547);
+  --danger: light-dark(#c62828, #ff8a80);
+  --danger-bg: light-dark(#fdecec, #3a1f1f);
+  --mark: light-dark(#1f5fd0, #8cc8ff);
+  /* Container-Farben wie Chromes Tab-Gruppen (hell / dunkel). */
+  --group-grey: light-dark(#5f6368, #dadce0);
+  --group-blue: light-dark(#1a73e8, #8ab4f8);
+  --group-red: light-dark(#d93025, #f28b82);
+  --group-yellow: light-dark(#f9ab00, #fdd663);
+  --group-green: light-dark(#188038, #81c995);
+  --group-pink: light-dark(#d01884, #ff8bcb);
+  --group-purple: light-dark(#a142f4, #d7aefb);
+  --group-cyan: light-dark(#007b83, #78d9ec);
+  --group-orange: light-dark(#fa903e, #fcad70);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #111215;
-    --surface: #1a1c21;
-    --surface-2: #262931;
-    --line: #2a2d35;
-    --fg: #ececf1;
-    --muted: #a3a8b3;
-    --faint: #8c919c;
-    --accent: #8cc8ff;
-    --accent-fg: #0b1220;
-    --accent-text: #8cc8ff;
-    --sel: #1a1c21;
-    --sel-line: #2f6b3f;
-    --ok: #9be3a6;
-    --ok-bg: #16301d;
-    --warn: #ffb547;
-    --danger: #ff8a80;
-    --danger-bg: #3a1f1f;
-    --mark: #8cc8ff;
-    --fade: rgb(17 18 21 / 0%);
-    color-scheme: dark;
-  }
-}
-:root[data-theme='dark'] {
-  --bg: #111215;
-  --surface: #1a1c21;
-  --surface-2: #262931;
-  --line: #2a2d35;
-  --fg: #ececf1;
-  --muted: #a3a8b3;
-  --faint: #8c919c;
-  --accent: #8cc8ff;
-  --accent-fg: #0b1220;
-  --accent-text: #8cc8ff;
-  --sel: #1a1c21;
-  --sel-line: #2f6b3f;
-  --ok: #9be3a6;
-  --ok-bg: #16301d;
-  --warn: #ffb547;
-  --danger: #ff8a80;
-  --danger-bg: #3a1f1f;
-  --mark: #8cc8ff;
-  --fade: rgb(17 18 21 / 0%);
-  color-scheme: dark;
-}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -228,3 +195,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-top: 1px solid var(--line); padding: 4px 6px; }
 .bottom button { border: 0; background: transparent; color: var(--muted); font-size: 11.5px; padding: 8px 4px; }
 .bottom button:hover, .bottom button[aria-current='page'] { color: var(--fg); background: var(--surface); }
+
+/* ---- Windows-Kontrastmodus: Systemfarben, Farbpunkte bleiben erkennbar ---- */
+@media (forced-colors: active) {
+  .dot, .swatch { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .swatch[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: 2px; }
+  .item.open, .filters button[aria-pressed='true'] { outline: 1px solid Highlight; }
+  :focus-visible { outline: 2px solid Highlight; }
+}
