@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 01:50 UTC
+Zuletzt aktualisiert: 2026-12-09 02:00 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -25,6 +25,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 6. CWS-Händlerstatus: **kein Händler** (Non-Trader).
 7. Datenschutz-Kontakt Variante **A**: Name + tenantry@kroczak.de, kein Impressum (nicht geschäftsmäßig). Website/Datenschutz unter **https://tenantry.kroczak.de** (CNAME → GitHub Pages; DNS-Eintrag setzt der Entwickler).
 8. W6: „Aktuellen Tab hierher“ → „Seite hier neu öffnen“ (Original-Tab bleibt).
+10. F4-a: optionale Berechtigung `https://*/*` (externe IdPs) bleibt in 1.0.0 (Option A); kein ADFS/Okta-Test-Tenant verfügbar. Einengung auf IdP-Host → Backlog nach 1.0.0.
 9. K1: Praxistest mit echten Tenants durch Entwickler und Kollegen (laufende Nutzung, Version ≤ 0.5.0, GitHub-Kanal). Kein schriftliches Protokoll; Smoke-Test des Store-Builds vor Upload empfohlen.
 5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
@@ -44,7 +45,6 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - Achtung: Links im Popup zeigen auf https://tenantry.kroczak.de/ und /privacy/ – müssen vor Store-Upload erreichbar sein (Phase 6 + DNS).
 
 ## Offene Fragen
-- F4-a: optionale Berechtigung „alle Websites“ für externe IdPs behalten oder auf eingegebenen IdP-Host einengen?
 - Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
