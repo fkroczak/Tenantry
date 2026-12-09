@@ -18,14 +18,21 @@ function toMain(msg: MainInbound): void {
   window.dispatchEvent(new CustomEvent(TO_MAIN, { detail: JSON.stringify(msg) }));
 }
 
+/**
+ * Eine Anfrage pro Frame: Die Bridge fragt beim Laden, die MAIN-World meldet
+ * sich zusätzlich mit „sync“ (falls sie die erste Antwort verpasst hat). Beide
+ * nutzen dieselbe Antwort, der Service Worker wird nur einmal geweckt.
+ */
+let helloResponse: Promise<HelloResponse | null> | null = null;
+
 async function hello(): Promise<void> {
-  try {
-    const res = (await chrome.runtime.sendMessage({ type: 'content:hello' })) as HelloResponse | null;
-    if (!res || typeof res !== 'object') return;
-    toMain({ type: 'ctx', cid: res.cid, cookies: forThisHost(res.cookies) });
-  } catch {
-    // Erweiterung neu geladen / Kontext ungültig -> nichts tun.
-  }
+  helloResponse ??= chrome.runtime.sendMessage({ type: 'content:hello' }).then(
+    (r) => (r && typeof r === 'object' ? (r as HelloResponse) : null),
+    () => null, // Erweiterung neu geladen / Kontext ungültig
+  );
+  const res = await helloResponse;
+  if (!res) return;
+  toMain({ type: 'ctx', cid: res.cid, cookies: forThisHost(res.cookies) });
 }
 
 window.addEventListener(TO_BRIDGE, (e) => {
@@ -42,7 +49,10 @@ window.addEventListener(TO_BRIDGE, (e) => {
 });
 
 chrome.runtime.onMessage.addListener((msg: CookiePush) => {
-  if (msg?.type === 'bg:cookies') toMain({ type: 'cookies', cid: msg.cid, cookies: forThisHost(msg.cookies) });
+  if (msg?.type !== 'bg:cookies') return false;
+  // Zwischengespeicherte Antwort aktuell halten (für ein spätes „sync“).
+  helloResponse = Promise.resolve({ cid: msg.cid, cookies: msg.cookies });
+  toMain({ type: 'cookies', cid: msg.cid, cookies: forThisHost(msg.cookies) });
   return false;
 });
 

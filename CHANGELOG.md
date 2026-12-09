@@ -18,6 +18,16 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 - Löschen fragt „Löschen? Anmeldungen gehen verloren“ und setzt sich nach 4 s zurück.
 - Darstellung „Wie System“ statt „Wie Windows“; verständlichere Fehlermeldungen; Hinweis im Popup, wenn Regeln nicht gesetzt werden konnten (Symbol „!“).
 
+### Berechtigungen und Sicherheit
+- Berechtigung `tabs` entfernt: Tenantry sieht die Adressen anderer Websites nicht mehr. „Seite hier neu öffnen“ erscheint nur noch auf Microsoft-Seiten.
+- `declarativeNetRequestWithHostAccess` statt `declarativeNetRequest`: Die Installationswarnung „Inhalte auf allen Seiten blockieren“ entfällt.
+- Strenge Content Security Policy für Popup und Service Worker; die Store-Version baut keinerlei Netzwerkverbindungen auf (`connect-src 'none'`).
+- `homepage_url` verweist auf https://tenantry.kroczak.de/.
+
+### Leistung
+- Abgelaufene Cookies werden zum nächsten Ablaufzeitpunkt bereinigt statt jede Minute; ohne ablaufende Cookies wird der Service Worker dafür nicht mehr geweckt.
+- Jeder Frame einer Microsoft-Seite meldet sich nur noch einmal beim Service Worker (vorher doppelt).
+
 ### Barrierefreiheit
 - Container-Zeilen sind echte Buttons (Tab, Enter, Leertaste, `aria-expanded`), der Fokus bleibt beim Aufklappen erhalten; keine ARIA-Listbox mit verschachtelten Bedienelementen mehr.
 - Farbauswahl als Radiogruppe mit einem Tab-Stopp und Pfeiltasten.

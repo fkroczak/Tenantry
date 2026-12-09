@@ -14,6 +14,25 @@ describe('Build-Kanäle', () => {
     expect('key' in manifest).toBe(true); // Original unverändert
   });
 
+  it('setzt eine strenge CSP: Store ohne Netzwerk, GitHub nur api.github.com', () => {
+    const store = manifestFor('store', manifest).content_security_policy.extension_pages as string;
+    const github = manifestFor('github', manifest).content_security_policy.extension_pages as string;
+    for (const csp of [store, github]) {
+      expect(csp).toContain("script-src 'self'");
+      expect(csp).toContain("object-src 'none'");
+      expect(csp).not.toMatch(/unsafe-(eval|inline)/);
+    }
+    expect(store).toContain("connect-src 'none'");
+    expect(github).toContain("connect-src 'self' https://api.github.com");
+  });
+
+  it('Quell-Manifest: minimale Berechtigungen (Phase 4)', () => {
+    expect(manifest.permissions).not.toContain('tabs');
+    expect(manifest.permissions).not.toContain('declarativeNetRequest');
+    expect(manifest.permissions).toContain('declarativeNetRequestWithHostAccess');
+    expect(manifest.homepage_url).toBe('https://tenantry.kroczak.de/');
+  });
+
   it('entfernt Blöcke des anderen Kanals aus dem HTML', () => {
     const html = 'a\n  <!-- channel:github -->\n  <b>Update</b>\n  <!-- /channel:github -->\nz\n';
     expect(htmlFor('store', html)).toBe('a\nz\n');

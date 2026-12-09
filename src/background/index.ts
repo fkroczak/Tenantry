@@ -22,7 +22,7 @@ import { exportBackup, importBackup, lastBackupAt } from './backup';
 import { diag, diagClear, diagExport, diagStart, diagStatus, diagStop, registerDiagListeners } from './diag';
 import { hasRules, initDnr, ruleError, syncTabs, whenSynced } from './dnr';
 import { ensureGrouped, enforceGroupLook, recoverFromGroups, refreshGroups, ungroup } from './groups';
-import { applyCookies, deleteJar, flush, listCookies, loadJars, purgeExpired } from './jar';
+import { applyCookies, deleteJar, flush, listCookies, loadJars, nextExpiry, purgeExpired } from './jar';
 import {
   containerById,
   containerOfTab,
@@ -84,7 +84,7 @@ async function boot(): Promise<void> {
   }
   await saveTabs();
   for (const tabId of state.tabs.keys()) updateBadge(tabId);
-  void chrome.alarms.create('purge', { periodInMinutes: 1 });
+  schedulePurge(true);
   if (__CHANNEL__ === 'github') {
     // Update (nur entpackte Installation): GitHub alle 6 h fragen, Ordner jede Minute auf neue Dateien prüfen.
     void chrome.alarms.create('update-check', { periodInMinutes: 60, delayInMinutes: 1 });
@@ -123,8 +123,30 @@ function updateBadge(tabId: number): void {
   chrome.action.setTitle({ tabId, title: c ? `Tenantry – Container: ${c.name}` : 'Tenantry' }).catch(() => undefined);
 }
 
+/**
+ * Bereinigung abgelaufener Cookies: ein einmaliger Alarm zum nächsten Ablauf
+ * (frühestens in 1 min) statt eines Minutentakts. Ohne ablaufende Cookies
+ * wird der Service Worker dafür gar nicht geweckt.
+ */
+let purgeAt: number | null = null;
+const PURGE_MIN_DELAY_MS = 60_000;
+
+function schedulePurge(force = false): void {
+  const next = nextExpiry();
+  if (next === null) {
+    if (force || purgeAt !== null) void chrome.alarms.clear('purge');
+    purgeAt = null;
+    return;
+  }
+  const when = Math.max(next + 1000, Date.now() + PURGE_MIN_DELAY_MS);
+  if (!force && purgeAt !== null && purgeAt <= when) return; // vorhandener Alarm kommt früh genug
+  purgeAt = when;
+  void chrome.alarms.create('purge', { when });
+}
+
 /** Cookies eines Containers haben sich geändert: Regeln + offene Seiten aktualisieren. */
 async function onJarChanged(cid: string): Promise<void> {
+  schedulePurge();
   const tabs = tabsOf(cid);
   await syncTabs(tabs);
   const msg: CookiePush = { type: 'bg:cookies', cid, cookies: jsCookies(cid) };
@@ -339,7 +361,9 @@ chrome.alarms.onAlarm.addListener((a) => {
   }
   if (a.name !== 'purge') return;
   void ready.then(async () => {
+    purgeAt = null;
     for (const cid of purgeExpired()) await onJarChanged(cid);
+    schedulePurge(true);
   });
 });
 

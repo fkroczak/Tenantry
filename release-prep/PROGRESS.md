@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 02:00 UTC
+Zuletzt aktualisiert: 2026-12-09 02:40 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -10,7 +10,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 | 1 Bestandsaufnahme | ✅ erledigt | `01-bestandsaufnahme.md` |
 | 2 Release-/Debug-Audit | ✅ erledigt (F2 umgesetzt) | `02-debug-audit.md` |
 | 3 UX/QA | ✅ erledigt (F3 umgesetzt) | `03-ux-qa.md` |
-| 4 Technik/Sicherheit | 🟡 Report fertig, Umsetzung wartet auf Freigabe F4 | `04-technik-sicherheit.md` |
+| 4 Technik/Sicherheit | ✅ erledigt (F4 umgesetzt) | `04-technik-sicherheit.md` |
 | 5 i18n/Theme | offen | – |
 | 6 Store-Material | offen | – |
 | 7 Marketing | offen | – |
@@ -30,7 +30,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
 ## Offene Freigaben
-- **F4: Umsetzung Phase 4** (P1 `tabs` raus, P2 DNR WithHostAccess, P3-A browsingData behalten, C1 CSP, homepage_url, L1, L2).
+- keine
 
 ## Umsetzung F2 (verifiziert 2026-12-09)
 - Build-Kanäle `github`/`store` (esbuild `define` + `minifySyntax` für Dead-Code-Entfernung), Paketprüfung `scripts/package-rules.mjs`.
@@ -44,8 +44,14 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - Tests: typecheck ok, Unit 93/93 (neu: contrast, groups), e2e github + store alle ✔ (neu: Popup-Buttons, Hilfe/Diagnose), Tastatur-Skript ✔, Konsole leer. Screens: `screens/f3-*.png`.
 - Achtung: Links im Popup zeigen auf https://tenantry.kroczak.de/ und /privacy/ – müssen vor Store-Upload erreichbar sein (Phase 6 + DNS).
 
+## Umsetzung F4 (verifiziert 2026-12-09)
+- Permissions: storage, tabGroups, webRequest, webNavigation, declarativeNetRequestWithHostAccess, cookies, alarms, browsingData (ohne `tabs`), homepage_url, CSP je Kanal (store `connect-src 'none'`).
+- Gemessene Installationswarnungen (Store-Build): Read and change your data on a number of websites · Read your browsing history · View and manage your tab groups (vorher zusätzlich „Block content on any page“).
+- Purge-Alarm einmalig zum nächsten Ablauf, Bridge fragt einmal pro Frame.
+- Tests: Unit 95/95, e2e github + store ✔ (neu: CSP, einmaliger Purge-Alarm), Popup-Konsole leer.
+
 ## Offene Fragen
 - Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
-Nach Freigabe F4 umsetzen und Warnungen erneut messen; danach Phase 5 (i18n DE/EN, Sprachwahl, Design Tokens).
+Phase 5: i18n (`_locales/en`, `_locales/de`, default_locale en, Sprachwahl System/Deutsch/Englisch), Theme-Prüfung, Design Tokens. Zuerst Report/Plan `05-i18n-theme.md` mit Freigabe-Anfrage F5.

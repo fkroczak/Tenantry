@@ -67,6 +67,15 @@ export function purgeExpired(now = Date.now()): string[] {
   return changed;
 }
 
+/** Frühester Ablaufzeitpunkt aller gespeicherten Cookies (ms), null = keiner. */
+export function nextExpiry(): number | null {
+  let next: number | null = null;
+  for (const jar of jars.values()) {
+    for (const c of jar.values()) if (c.expires !== null && (next === null || c.expires < next)) next = c.expires;
+  }
+  return next;
+}
+
 export async function deleteJar(cid: string): Promise<void> {
   jars.delete(cid);
   dirty.delete(cid);

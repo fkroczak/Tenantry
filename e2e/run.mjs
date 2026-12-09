@@ -326,7 +326,12 @@ try {
   const upd = await send({ type: 'update:status' });
   if (channel === 'github') check('Update-Status abrufbar', upd.ok && upd.data.current === builtManifest.version, JSON.stringify(upd));
   else check('Store-Kanal: keine Update-Funktion', !upd.ok, JSON.stringify(upd));
-  const alarms = (await sw.evaluate(() => chrome.alarms.getAll())).map((a) => a.name).sort();
+  const allAlarms = await sw.evaluate(() => chrome.alarms.getAll());
+  const purge = allAlarms.find((a) => a.name === 'purge');
+  check('Bereinigung als einmaliger Alarm (kein Minutentakt)', !purge || !purge.periodInMinutes, JSON.stringify(purge));
+  const csp = builtManifest.content_security_policy?.extension_pages ?? '';
+  check(`CSP gesetzt (${channel})`, channel === 'store' ? csp.includes("connect-src 'none'") : csp.includes('https://api.github.com'), csp);
+  const alarms = allAlarms.map((a) => a.name).sort();
   check(`Alarme passend zum Kanal (${alarms.join(', ')})`, channel === 'github' ? alarms.includes('update-disk') : !alarms.some((n) => n.startsWith('update-')), alarms.join());
 } catch (e) {
   failed++;
