@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 02:40 UTC
+Zuletzt aktualisiert: 2026-12-09 03:00 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -11,7 +11,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 | 2 Release-/Debug-Audit | ✅ erledigt (F2 umgesetzt) | `02-debug-audit.md` |
 | 3 UX/QA | ✅ erledigt (F3 umgesetzt) | `03-ux-qa.md` |
 | 4 Technik/Sicherheit | ✅ erledigt (F4 umgesetzt) | `04-technik-sicherheit.md` |
-| 5 i18n/Theme | offen | – |
+| 5 i18n/Theme | 🟡 Plan + Tokens fertig, wartet auf Freigabe F5 | `05-i18n-theme.md`, `05-design-tokens.json` |
 | 6 Store-Material | offen | – |
 | 7 Marketing | offen | – |
 | 8 Finalisierung (Subagents) | offen | – |
@@ -30,7 +30,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
 ## Offene Freigaben
-- keine
+- **F5: Umsetzung Phase 5** (i18n I1–I7, Theme T1–T6).
 
 ## Umsetzung F2 (verifiziert 2026-12-09)
 - Build-Kanäle `github`/`store` (esbuild `define` + `minifySyntax` für Dead-Code-Entfernung), Paketprüfung `scripts/package-rules.mjs`.
@@ -51,7 +51,8 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - Tests: Unit 95/95, e2e github + store ✔ (neu: CSP, einmaliger Purge-Alarm), Popup-Konsole leer.
 
 ## Offene Fragen
+- F5: Sprachwahl im Popup ja/nein? Chrome-Minimum 121 → 123 (light-dark)? Ton EN „you“ / DE „Sie“?
 - Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
-Phase 5: i18n (`_locales/en`, `_locales/de`, default_locale en, Sprachwahl System/Deutsch/Englisch), Theme-Prüfung, Design Tokens. Zuerst Report/Plan `05-i18n-theme.md` mit Freigabe-Anfrage F5.
+Nach Freigabe F5: i18n-Infrastruktur + Übersetzung, dann Theme-Umbau, Tests, Screenshots DE/EN hell/dunkel.

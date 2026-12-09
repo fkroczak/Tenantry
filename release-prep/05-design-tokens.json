@@ -1,0 +1,247 @@
+{
+  "$description": "Tenantry Popup – Design Tokens (Entwurf Phase 5, Format: W3C Design Tokens Community Group). Quelle der Wahrheit bleibt src/popup/popup.css.",
+  "color": {
+    "bg": {
+      "$type": "color",
+      "$description": "Hintergrund Popup",
+      "$value": "#ffffff",
+      "$extensions": {
+        "tenantry.dark": "#111215"
+      }
+    },
+    "surface": {
+      "$type": "color",
+      "$description": "Flächen (Suchfeld, Karten, Hover)",
+      "$value": "#f3f4f6",
+      "$extensions": {
+        "tenantry.dark": "#1a1c21"
+      }
+    },
+    "surface-2": {
+      "$type": "color",
+      "$description": "Flächen, zweite Ebene (App-Knöpfe)",
+      "$value": "#e7e9ed",
+      "$extensions": {
+        "tenantry.dark": "#262931"
+      }
+    },
+    "line": {
+      "$type": "color",
+      "$description": "Linien, Rahmen",
+      "$value": "#e2e4e8",
+      "$extensions": {
+        "tenantry.dark": "#2a2d35"
+      }
+    },
+    "fg": {
+      "$type": "color",
+      "$description": "Haupttext",
+      "$value": "#16181d",
+      "$extensions": {
+        "tenantry.dark": "#ececf1"
+      }
+    },
+    "muted": {
+      "$type": "color",
+      "$description": "Sekundärtext",
+      "$value": "#5d626b",
+      "$extensions": {
+        "tenantry.dark": "#a3a8b3"
+      }
+    },
+    "faint": {
+      "$type": "color",
+      "$description": "Hilfstext (Titel, Zähler, Platzhalter)",
+      "$value": "#6b7079",
+      "$extensions": {
+        "tenantry.dark": "#8c919c"
+      }
+    },
+    "accent": {
+      "$type": "color",
+      "$description": "Primäraktion, Fokusring",
+      "$value": "#1f6feb",
+      "$extensions": {
+        "tenantry.dark": "#8cc8ff"
+      }
+    },
+    "accent-fg": {
+      "$type": "color",
+      "$description": "Text auf accent",
+      "$value": "#ffffff",
+      "$extensions": {
+        "tenantry.dark": "#0b1220"
+      }
+    },
+    "accent-text": {
+      "$type": "color",
+      "$description": "Links, Akzenttext auf bg",
+      "$value": "#1f5fd0",
+      "$extensions": {
+        "tenantry.dark": "#8cc8ff"
+      }
+    },
+    "sel": {
+      "$type": "color",
+      "$description": "aufgeklappte Zeile",
+      "$value": "#eef3fe",
+      "$extensions": {
+        "tenantry.dark": "#1a1c21"
+      }
+    },
+    "sel-line": {
+      "$type": "color",
+      "$description": "Rahmen aufgeklappte Zeile",
+      "$value": "#b9cdf6",
+      "$extensions": {
+        "tenantry.dark": "#2f6b3f"
+      }
+    },
+    "ok": {
+      "$type": "color",
+      "$description": "Erfolg (Text)",
+      "$value": "#146c2e",
+      "$extensions": {
+        "tenantry.dark": "#9be3a6"
+      }
+    },
+    "ok-bg": {
+      "$type": "color",
+      "$description": "Erfolg (Fläche)",
+      "$value": "#e3f4e8",
+      "$extensions": {
+        "tenantry.dark": "#16301d"
+      }
+    },
+    "warn": {
+      "$type": "color",
+      "$description": "Hinweis (Favoritenstern, Sicherungs-Punkt)",
+      "$value": "#b45309",
+      "$extensions": {
+        "tenantry.dark": "#ffb547"
+      }
+    },
+    "danger": {
+      "$type": "color",
+      "$description": "Fehler/Löschen (Text)",
+      "$value": "#c62828",
+      "$extensions": {
+        "tenantry.dark": "#ff8a80"
+      }
+    },
+    "danger-bg": {
+      "$type": "color",
+      "$description": "Fehler (Fläche)",
+      "$value": "#fdecec",
+      "$extensions": {
+        "tenantry.dark": "#3a1f1f"
+      }
+    },
+    "mark": {
+      "$type": "color",
+      "$description": "Suchtreffer",
+      "$value": "#1f5fd0",
+      "$extensions": {
+        "tenantry.dark": "#8cc8ff"
+      }
+    },
+    "fade": {
+      "$type": "color",
+      "$description": "Ausblendverlauf",
+      "$value": "rgb(255 255 255 / 0%)",
+      "$extensions": {
+        "tenantry.dark": "rgb(17 18 21 / 0%)"
+      }
+    }
+  },
+  "group": {
+    "grey": {
+      "$type": "color",
+      "$value": "#5f6368",
+      "$extensions": {
+        "tenantry.dark": "#dadce0"
+      }
+    },
+    "blue": {
+      "$type": "color",
+      "$value": "#1a73e8",
+      "$extensions": {
+        "tenantry.dark": "#8ab4f8"
+      }
+    },
+    "red": {
+      "$type": "color",
+      "$value": "#d93025",
+      "$extensions": {
+        "tenantry.dark": "#f28b82"
+      }
+    },
+    "yellow": {
+      "$type": "color",
+      "$value": "#f9ab00",
+      "$extensions": {
+        "tenantry.dark": "#fdd663"
+      }
+    },
+    "green": {
+      "$type": "color",
+      "$value": "#188038",
+      "$extensions": {
+        "tenantry.dark": "#81c995"
+      }
+    },
+    "pink": {
+      "$type": "color",
+      "$value": "#d01884",
+      "$extensions": {
+        "tenantry.dark": "#ff8bcb"
+      }
+    },
+    "purple": {
+      "$type": "color",
+      "$value": "#a142f4",
+      "$extensions": {
+        "tenantry.dark": "#d7aefb"
+      }
+    },
+    "cyan": {
+      "$type": "color",
+      "$value": "#007b83",
+      "$extensions": {
+        "tenantry.dark": "#78d9ec"
+      }
+    },
+    "orange": {
+      "$type": "color",
+      "$value": "#fa903e",
+      "$extensions": {
+        "tenantry.dark": "#fcad70"
+      }
+    }
+  },
+  "radius": {
+    "sm": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "10px"
+    },
+    "pill": {
+      "$type": "dimension",
+      "$value": "999px"
+    }
+  },
+  "focus": {
+    "ring": {
+      "$type": "border",
+      "$value": {
+        "color": "{color.accent}",
+        "width": "2px",
+        "style": "solid"
+      },
+      "$description": "outline, offset 1px, nur :focus-visible"
+    }
+  }
+}
