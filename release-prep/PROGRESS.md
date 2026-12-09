@@ -1,6 +1,6 @@
 # PROGRESS – Tenantry 1.0.0 Release-Vorbereitung
 
-Zuletzt aktualisiert: 2026-12-09 01:20 UTC
+Zuletzt aktualisiert: 2026-12-09 01:50 UTC
 Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 
 ## Phasen
@@ -10,7 +10,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 | 1 Bestandsaufnahme | ✅ erledigt | `01-bestandsaufnahme.md` |
 | 2 Release-/Debug-Audit | ✅ erledigt (F2 umgesetzt) | `02-debug-audit.md` |
 | 3 UX/QA | ✅ erledigt (F3 umgesetzt) | `03-ux-qa.md` |
-| 4 Technik/Sicherheit | offen | – |
+| 4 Technik/Sicherheit | 🟡 Report fertig, Umsetzung wartet auf Freigabe F4 | `04-technik-sicherheit.md` |
 | 5 i18n/Theme | offen | – |
 | 6 Store-Material | offen | – |
 | 7 Marketing | offen | – |
@@ -29,7 +29,7 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 5. Leerer Erststart; Diagnose unter „?“/Info-Menü.
 
 ## Offene Freigaben
-- keine
+- **F4: Umsetzung Phase 4** (P1 `tabs` raus, P2 DNR WithHostAccess, P3-A browsingData behalten, C1 CSP, homepage_url, L1, L2).
 
 ## Umsetzung F2 (verifiziert 2026-12-09)
 - Build-Kanäle `github`/`store` (esbuild `define` + `minifySyntax` für Dead-Code-Entfernung), Paketprüfung `scripts/package-rules.mjs`.
@@ -44,7 +44,8 @@ Branch: `claude/tenantry-release-1-0-0-g9c3ki` (Basis `8897bf7`, v0.5.0)
 - Achtung: Links im Popup zeigen auf https://tenantry.kroczak.de/ und /privacy/ – müssen vor Store-Upload erreichbar sein (Phase 6 + DNS).
 
 ## Offene Fragen
+- F4-a: optionale Berechtigung „alle Websites“ für externe IdPs behalten oder auf eingegebenen IdP-Host einengen?
 - Weiterleitung tenantry@kroczak.de eingerichtet und getestet? – benötigt Eingabe des Entwicklers.
 
 ## Nächster konkreter Schritt
-Phase 4: Report Technik/Sicherheit `04-technik-sicherheit.md` (Berechtigungen minimieren, CSP, externe Requests, Performance, manifest 1.0.0).
+Nach Freigabe F4 umsetzen und Warnungen erneut messen; danach Phase 5 (i18n DE/EN, Sprachwahl, Design Tokens).
