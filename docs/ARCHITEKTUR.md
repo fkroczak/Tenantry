@@ -39,7 +39,11 @@
 | `src/background/*` | Service Worker (siehe Diagramm) |
 | `src/background/stale.ts` | Erkennt Navigationen mit veralteten Cookies (Redirect-Race) |
 | `src/background/update.ts` | Release-Prüfung (GitHub-API), Selbst-Neuladen bei neuen Dateien im Ordner |
-| `src/background/backup.ts` | Sicherung/Wiederherstellung der Container (Datei) |
+| `src/background/backup.ts` | Sicherung/Wiederherstellung der Container (Datei, Anmeldungen mit Kennwort verschlüsselt) |
+| `src/shared/vaultCrypto.ts` | Kryptografie des Tresors (WebCrypto: AES-256-GCM, PBKDF2, Schlüssel-Slots) |
+| `src/background/vault.ts` | Tresor-Zustand: Slots, Datenschlüssel im Arbeitsspeicher, Fehlversuche, Einstellungen |
+| `src/background/security.ts` | Sperren/Entsperren, Einrichten/Ausschalten, automatische Sperre (`chrome.idle`) |
+| `src/popup/lock.*` | Sperrseite in Container-Tabs |
 | `static/updater/*` | Windows-Installer und -Updater (landen im Wurzelverzeichnis der ZIP) |
 | `src/background/diag.ts`, `diagFormat.ts` | Diagnose-Aufzeichnung (Popup → „Diagnose“), Werte nur als Länge + Prüfsumme |
 | `src/content/main.ts` | Isolierung in der Seite (MAIN-World) |
@@ -96,9 +100,29 @@
 | **SameSite** | Nur angenähert (Strict per `initiatorDomains`, Lax wie None). | Für M365 ausreichend (Auth-Cookies sind `SameSite=None`). |
 | **Andere Kontexte** | Prefetch/Preconnect, Downloads, `navigator.sendBeacon` nach Tab-Schließen, Requests anderer Erweiterungen | Nicht isoliert. |
 | **Isolation ≠ Sicherheitsgrenze** | Scripts derselben Origin können den nativen Speicher direkt lesen (z. B. über ein about:blank-iframe). | Schutz gegen versehentliches Vermischen, nicht gegen bösartige Seiten. |
-| **Speicherung** | Container-Cookies (inkl. Refresh-Token-Cookies) liegen unverschlüsselt in `chrome.storage.local`. | Nur auf vertrauenswürdigen Geräten nutzen. Container löschen entfernt die Cookies. |
+| **Speicherung** | Ohne Schutz liegen Container-Cookies (inkl. Refresh-Token-Cookies) unverschlüsselt in `chrome.storage.local`. | Schutz einschalten (siehe „Schutz der Anmeldungen“). |
+| **Token der Seiten** | MSAL-Token in `localStorage` und Daten in IndexedDB (z. B. Outlook-Cache) schreiben die M365-Seiten selbst; sie liegen wie bei normalem Chrome unverschlüsselt im Profil. Refresh-Token von Browser-Apps gelten bei Microsoft ca. 24 h. | Nicht vom Tresor abgedeckt (siehe unten). |
 | **Limits** | max. 5000 Session-Rules (ca. 2–30 pro Tab) | Bei Fehler zeigt das Badge „!“. |
 | **Inkognito** | nicht unterstützt (`incognito: not_allowed`) | – |
+
+## Schutz der Anmeldungen (Tresor)
+
+**Schlüssel:** Ein zufälliger Datenschlüssel (AES-256-GCM) verschlüsselt die Cookies. Auf der Platte liegt er nur verpackt in „Slots“ (`vault:meta`): einmal mit einem Schlüssel aus dem Kennwort (PBKDF2-SHA256, 1 000 000 Runden, 16 Byte Salz), einmal mit einem aus dem Wiederherstellungsschlüssel (125 Bit Zufall, 100 000 Runden). Ein Kennwortwechsel verpackt nur den Slot neu. Weitere Slots (z. B. Windows Hello über WebAuthn PRF) lassen sich ergänzen. Jeder Datensatz ist per „Additional Data“ an Zweck und Container gebunden (`tenantry:jar:<cid>`).
+
+**Ablage:** `ejar:<cid>` (persistente Cookies, `storage.local`) und `esjar:<cid>` (Session-Cookies, `storage.session`). Entsperrt liegt der Datenschlüssel in `storage.session` (nur Arbeitsspeicher, für Content-Scripts nicht lesbar). Er übersteht das Schlafen des Service Workers, aber keinen Browser-Neustart und kein Neuladen der Erweiterung.
+
+**Gesperrt:** Kein Schlüssel und keine Cookies im Service Worker. DNR-Regeln mit `block` für **alle** Anfragen der Container-Tabs (nicht nur M365: sonst könnte eine offene Seite Token aus ihrem Arbeitsspeicher z. B. gegen `management.azure.com` verwenden). Offene Seiten bleiben stehen, damit ungespeicherte Eingaben nicht verloren gehen: Die Bridge legt eine undurchsichtige Überlagerung (geschlossenes Shadow DOM, `body.inert`) mit `lock.html?embed=1` als iframe darüber. Die Seite kann das iframe (Erweiterungs-Origin) nicht lesen; dafür ist `lock.html` für die Scope-Hosts `web_accessible`. Antwortet eine Seite nicht (kein Content-Script), wechselt der Tab auf `lock.html?u=<Adresse>`. Neue Seitenaufrufe landen ebenfalls dort (`webNavigation.onBeforeNavigate`) und kehren nach dem Entsperren zurück. Popup-Aktionen außer Entsperren/Status werden abgewiesen. Es wird nichts geschrieben.
+
+**Automatische Sperre:** `chrome.idle` (`locked` = Windows-Sperre, `idle` = keine Eingabe seit X Minuten).
+
+**Umstellungen ohne Datenverlust:** Einschalten verschlüsselt alles im Speicher, liest es gegen und schreibt Chiffrate plus `vault:meta` in einem `storage.local.set`; erst danach wird der Klartext gelöscht. Ausschalten schreibt erst Klartext und entfernt dann Tresor und Chiffrate. Reste einer abgebrochenen Umstellung werden beim Laden zusammengeführt (neueres Cookie gewinnt). Nicht entschlüsselbare Datensätze werden als `ejar-defekt:<cid>:<zeit>` aufbewahrt statt überschrieben.
+
+**Grenzen (bewusst):**
+* Gesperrt bleiben offene Seiten samt ihrem Arbeitsspeicher (angezeigte Inhalte, kurzlebige Zugriffstoken) bestehen, nur verdeckt und vom Netz getrennt. Das ist eine bewusste Abwägung gegen Datenverlust; bei der Windows-Sperre schützt zusätzlich der gesperrte Bildschirm.
+* Entsperrt liegt der Schlüssel im Arbeitsspeicher des Browsers. Schadsoftware mit Zugriff auf den laufenden Browser kann ihn (wie Chromes eigene Schlüssel) auslesen. Die automatische Sperre verkürzt dieses Zeitfenster.
+* Die Stärke gegen Offline-Angriffe auf gestohlene Dateien hängt am Kennwort. Ein Keylogger kann es mitschneiden. Abhilfe ist ein Hardware-gebundener Slot (Windows Hello/TPM, geplant).
+* Token und Daten, die die M365-Seiten selbst in `localStorage`/IndexedDB ablegen, deckt der Tresor nicht ab.
+* Eine bösartige Webseite könnte die Sperrseite nachahmen. Die echte Sperrseite hat immer eine `chrome-extension://`-Adresse; das Kennwort am besten im Tenantry-Popup eingeben.
 
 ## Scope
 

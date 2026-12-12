@@ -159,3 +159,24 @@ export function buildTabRules(input: BuildInput): RuleSpec[] {
   }
   return rules;
 }
+
+/** Regel für einen Container-Tab, solange Tenantry gesperrt ist. */
+export interface BlockRuleSpec {
+  priority: number;
+  condition: { tabIds: number[]; resourceTypes: string[] };
+  action: { type: 'block' };
+}
+
+/**
+ * Gesperrt: Container-Tabs dürfen überhaupt keine Anfrage schicken.
+ *   - Zu M365: Die Seite würde ohne Anmeldung laden und eine neue Sitzung
+ *     beginnen, die an den gesperrten (verschlüsselten) Anmeldungen vorbeiläuft.
+ *   - Zu allen anderen Zielen: Offene Seiten bleiben beim Sperren stehen
+ *     (ungespeicherte Eingaben gehen nicht verloren). Token, die eine Seite im
+ *     Arbeitsspeicher hält, lassen sich so auch nicht für andere APIs (z. B.
+ *     management.azure.com) verwenden.
+ * Die Sperrseite und die Überlagerung sind Erweiterungsseiten und von DNR nicht betroffen.
+ */
+export function buildLockedRules(tabId: number): BlockRuleSpec[] {
+  return [{ priority: 10_000, condition: { tabIds: [tabId], resourceTypes: [...ALL_RESOURCE_TYPES] }, action: { type: 'block' } }];
+}

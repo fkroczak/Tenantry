@@ -33,7 +33,8 @@
     "declarativeNetRequest",
     "cookies",
     "alarms",
-    "browsingData"
+    "browsingData",
+    "idle"
   ],
   "host_permissions": [
     "https://login.microsoftonline.com/*",
@@ -92,6 +93,28 @@
       "all_frames": true,
       "match_about_blank": true,
       "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lock.html",
+        "lock.js",
+        "popup.css",
+        "theme.js",
+        "icons/icon32.png"
+      ],
+      "matches": [
+        "https://login.microsoftonline.com/*",
+        "https://login.live.com/*",
+        "https://*.office.com/*",
+        "https://*.microsoft.com/*",
+        "https://*.sharepoint.com/*",
+        "https://*.portal.azure.com/*",
+        "https://*.cloud.microsoft/*",
+        "https://*.office365.com/*",
+        "https://login.windows.net/*"
+      ]
     }
   ]
 }

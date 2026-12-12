@@ -35,9 +35,18 @@ npm run e2e          # End-to-End-Test (Playwright + Chromium + openssl nötig, 
 * Startmenü → **„Tenantry aktualisieren“** (oder `Tenantry-Update.cmd` im Tenantry-Ordner) lädt das neue Release in **denselben Ordner**. Tenantry erkennt die neuen Dateien und lädt sich innerhalb einer Minute selbst neu (oder im Popup „Jetzt neu laden“).
 * **Die Erweiterung nie entfernen, um sie zu aktualisieren.** Container und Anmeldungen liegen im Chrome-Profil (`chrome.storage`) und bleiben beim Neuladen erhalten. Chrome löscht sie aber, sobald die Erweiterung entfernt wird.
 
+### Schutz der Anmeldungen (empfohlen)
+
+Popup → **„Schutz“**: verschlüsselt die Anmeldungen aller Container mit einem Kennwort (mind. 10 Zeichen, reine Zahlen-PIN mind. 12 Ziffern).
+
+* Beim Einrichten zeigt Tenantry einmalig einen **Wiederherstellungsschlüssel**. Ausdrucken oder im Firmen-Passwortmanager ablegen. Damit kommt man an die Anmeldungen, wenn das Kennwort vergessen wurde.
+* Tenantry **sperrt sich** beim Schließen von Chrome, bei der Windows-Sperre (Win+L) und nach Inaktivität (einstellbar, Standard 30 Min.). Gesperrt werden offene Container-Seiten verdeckt und vom Netz getrennt, **ungespeicherte Eingaben bleiben erhalten**. Entsperrt wird direkt in der Seite oder im Popup, danach geht es überall weiter. Sperren von Hand: Schloss-Symbol im Popup.
+* Kennwort und Wiederherstellungsschlüssel verloren: Auf der Sperransicht lassen sich die Anmeldungen verwerfen. Container bleiben erhalten, man meldet sich neu an.
+* Nach einem Update lädt sich Tenantry neu und ist danach gesperrt.
+
 ### Sicherung
 
-Popup → **„Sicherung“**: speichert die Container als Datei, wahlweise samt Anmeldungen (dann enthält die Datei Zugangstoken, sicher aufbewahren). „Sicherung laden“ stellt sie wieder her, auch nach einer Neuinstallation. Gleichnamige Container werden zusammengeführt, offene Tab-Gruppen mit dem Namen eines Containers werden ihm wieder zugeordnet.
+Popup → **„Sicherung“**: speichert die Container als Datei, wahlweise samt Anmeldungen. Die Anmeldungen werden dann mit einem eigenen Kennwort verschlüsselt. „Sicherung laden“ stellt sie wieder her, auch nach einer Neuinstallation. Gleichnamige Container werden zusammengeführt, offene Tab-Gruppen mit dem Namen eines Containers werden ihm wieder zugeordnet.
 
 ## Aus dem Quellcode in Chrome laden
 

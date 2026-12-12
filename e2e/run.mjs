@@ -277,7 +277,11 @@ try {
   }
 
   // 10) Sicherung (mit Anmeldungen) vor dem Löschen
-  const backup = await send({ type: 'backup:export', includeCookies: true });
+  const BACKUP_PW = 'Sicherung Kennwort 42';
+  const backupNoPw = await send({ type: 'backup:export', includeCookies: true });
+  check('Sicherung mit Anmeldungen verlangt Kennwort', !backupNoPw.ok, JSON.stringify(backupNoPw).slice(0, 200));
+  const backup = await send({ type: 'backup:export', includeCookies: true, password: BACKUP_PW });
+  check('Sicherungsdatei enthält keine Cookie-Werte im Klartext', backup.ok && !/alice|bob/.test(backup.data), String(backup.data).slice(0, 300));
   check('Sicherung exportiert', backup.ok && JSON.parse(backup.data).containers.some((c) => c.name === B.name), JSON.stringify(backup).slice(0, 200));
   const bs = await send({ type: 'backup:status' });
   check('Sicherungszeitpunkt gespeichert', bs.ok && typeof bs.data === 'number', JSON.stringify(bs));
@@ -291,7 +295,12 @@ try {
   check('Ehemalige B-Tabs ohne B-Cookies', !/bob/.test(cAfter ?? ''), String(cAfter));
 
   // 12) Wiederherstellen: Container B samt Anmeldung kommt zurück
-  const imp = await send({ type: 'backup:import', json: backup.data });
+  const impNoPw = await send({ type: 'backup:import', json: backup.data });
+  check('Sicherung laden fragt nach Kennwort', !impNoPw.ok && /Kennwort/.test(impNoPw.error), JSON.stringify(impNoPw));
+  const impBadPw = await send({ type: 'backup:import', json: backup.data, password: 'falsches Kennwort' });
+  const stBad = await send({ type: 'popup:state' });
+  check('Falsches Sicherungs-Kennwort ändert nichts', !impBadPw.ok && stBad.data.containers.length === 1, JSON.stringify(impBadPw));
+  const imp = await send({ type: 'backup:import', json: backup.data, password: BACKUP_PW });
   check('Sicherung geladen', imp.ok && imp.data.added === 1 && imp.data.cookies > 0, JSON.stringify(imp));
   const st3 = await send({ type: 'popup:state' });
   const B2 = st3.data.containers.find((c) => c.name === B.name);
@@ -307,6 +316,115 @@ try {
   }
   const upd = await send({ type: 'update:status' });
   check('Update-Status abrufbar', upd.ok && upd.data.current === JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')).version, JSON.stringify(upd));
+
+  // 13) Schutz der Anmeldungen (Tresor)
+  const PW = 'Kaffee Fahrrad Wolke 7';
+  const RK = 'ABCDE-FGHJK-MNPQR-STVWX-YZ012';
+  const dump = () => sw.evaluate(async () => JSON.stringify([await chrome.storage.local.get(null), await chrome.storage.session.get(null)]));
+  const hasPlain = (d) => /alice|bob/.test(d);
+  check('Ohne Schutz: Anmeldungen im Klartext gespeichert (Ausgangslage)', hasPlain(await dump()));
+  const weak = await send({ type: 'vault:enable', password: '123456', recoveryKey: RK });
+  check('Zu kurzes Kennwort abgelehnt', !weak.ok, JSON.stringify(weak));
+  const en = await send({ type: 'vault:enable', password: PW, recoveryKey: RK });
+  check('Schutz eingeschaltet', en.ok && en.data.enabled && !en.data.locked, JSON.stringify(en));
+  const d1 = await dump();
+  check('Kein Cookie-Wert mehr im Klartext (local + session)', !hasPlain(d1) && /ejar:/.test(d1) && !/"jar:/.test(d1), d1.slice(0, 400));
+  await pA.goto('https://login.microsoftonline.com/echo');
+  check('Entsperrt: Anmeldung funktioniert weiter', /ESTSAUTH=alice/.test(await pA.textContent('#cookie')));
+  // Neue Cookies werden verschlüsselt gespeichert.
+  await pA.evaluate(() => { document.cookie = 'nachher=alice-neu; path=/; max-age=3600'; });
+  await sleep(600);
+  check('Neue Cookies landen verschlüsselt', !/alice-neu/.test(await dump()));
+
+  await pA.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<textarea id="draft"></textarea>'); document.getElementById('draft').value = 'Ungespeicherter Entwurf'; });
+  const lk = await send({ type: 'vault:lock' });
+  check('Gesperrt', lk.ok && lk.data.locked, JSON.stringify(lk));
+  await sleep(500);
+  check('Offene Seite bleibt stehen und wird verdeckt', /login\.microsoftonline\.com\/echo/.test(pA.url()) && (await pA.evaluate(() => !!document.querySelector('tenantry-lock') && document.body.inert)), pA.url());
+  const fetchLocked = await pA.evaluate(() => fetch('/echo').then(() => 'durch', () => 'blockiert'));
+  check('Gesperrt: Anfragen der Seite blockiert', fetchLocked === 'blockiert', fetchLocked);
+  const fetchOther = await pA.evaluate(() => fetch('https://example.org/', { mode: 'no-cors' }).then(() => 'durch', () => 'blockiert'));
+  check('Gesperrt: auch Anfragen an andere Ziele blockiert', fetchOther === 'blockiert', fetchOther);
+  const rules = await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules());
+  check('Gesperrt: keine Cookies in DNR-Regeln, M365 blockiert', !JSON.stringify(rules).includes('alice') && rules.some((r) => r.action.type === 'block'), JSON.stringify(rules).slice(0, 300));
+  const blocked = await send({ type: 'container:openTab', id: A.id, url: 'https://outlook.office.com/owa' });
+  check('Gesperrt: Popup-Aktionen abgewiesen', !blocked.ok && /gesperrt/.test(blocked.error), JSON.stringify(blocked));
+  const bad = await send({ type: 'vault:unlock', kind: 'password', secret: 'falsch falsch' });
+  check('Falsches Kennwort abgewiesen', !bad.ok && /falsch/.test(bad.error), JSON.stringify(bad));
+  const ps = await send({ type: 'popup:state' });
+  check('Popup-Status: gesperrt', ps.ok && ps.data.vault.locked === true, JSON.stringify(ps.data?.vault));
+
+  // Entsperren in der Überlagerung: Entwurf bleibt erhalten
+  const lockFrame = pA.frames().find((f) => f.url().includes('lock.html?embed'));
+  check('Überlagerung enthält die Sperrseite', !!lockFrame, pA.frames().map((f) => f.url()).join());
+  if (lockFrame) {
+    await lockFrame.fill('#secret', PW);
+    // Sichtbar machen: Chrome stellt Hintergrund-Tabs (und deren iframes) nicht dar.
+    await pA.bringToFront();
+    await sleep(800);
+    if (process.env.SCREENSHOT_LOCK) await pA.screenshot({ path: process.env.SCREENSHOT_LOCK });
+    // Wie ein Mensch klicken: Koordinaten des Knopfs im (zentrierten) iframe.
+    const r = await lockFrame.evaluate(() => { const b = document.getElementById('submit').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+    const vp = await pA.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    await pA.mouse.click((vp.w - 400) / 2 + r.x, (vp.h - 340) / 2 + r.y);
+  }
+  await pA.waitForFunction(() => !document.querySelector('tenantry-lock'), null, { timeout: 15_000 }).catch(() => undefined);
+  const draft = await pA.evaluate(() => [!!document.querySelector('tenantry-lock'), document.body.inert, document.getElementById('draft')?.value]);
+  check('Entsperrt: Überlagerung weg, Entwurf erhalten', draft[0] === false && draft[1] === false && draft[2] === 'Ungespeicherter Entwurf', JSON.stringify(draft));
+  check('Entsperrt: Seite kann wieder senden', /ESTSAUTH=alice/.test(await pA.evaluate(() => fetch('/echo').then((r) => r.text()))));
+
+  // Neuer Seitenaufruf im gesperrten Zustand -> Sperrseite, danach zurück
+  await send({ type: 'vault:lock' });
+  await sleep(300);
+  await pA.goto('https://login.microsoftonline.com/echo').catch(() => undefined);
+  await pA.waitForURL(/lock\.html\?u=/, { timeout: 5000 }).catch(() => undefined);
+  check('Gesperrt: Seitenaufruf landet auf der Sperrseite', /lock\.html\?u=/.test(pA.url()), pA.url());
+  await pA.fill('#secret', PW);
+  await pA.click('#submit');
+  await pA.waitForURL(/login\.microsoftonline\.com\/echo/, { timeout: 15_000 }).catch(() => undefined);
+  await pA.waitForSelector('#cookie', { timeout: 5000 }).catch(() => undefined);
+  const afterUnlock = await pA.textContent('#cookie').catch(() => '');
+  check('Sperrseite entsperrt und kehrt mit Anmeldung zurück', /ESTSAUTH=alice/.test(afterUnlock) && /nachher=alice-neu/.test(afterUnlock), `${pA.url()} ${afterUnlock}`);
+
+  // Wiederherstellungsschlüssel
+  await send({ type: 'vault:lock' });
+  await sleep(500);
+  const rec = await send({ type: 'vault:unlock', kind: 'recovery', secret: RK.toLowerCase().replace(/-/g, ' ') });
+  check('Entsperren mit Wiederherstellungsschlüssel', rec.ok && !rec.data.locked && rec.data.mustSetPassword, JSON.stringify(rec));
+  const PW2 = 'Neues Kennwort Tenantry';
+  const np = await send({ type: 'vault:changePassword', kind: 'recovery', current: '', next: PW2 });
+  check('Danach neues Kennwort ohne erneute Eingabe', np.ok && !np.data.mustSetPassword, JSON.stringify(np));
+  await send({ type: 'vault:lock' });
+  check('Altes Kennwort gilt nicht mehr', !(await send({ type: 'vault:unlock', kind: 'password', secret: PW })).ok);
+  check('Neues Kennwort gilt', (await send({ type: 'vault:unlock', kind: 'password', secret: PW2 })).ok);
+
+  // Neustart des Service Workers: bleibt entsperrt (Schlüssel in storage.session)
+  await sleep(800);
+  await pA.goto('https://login.microsoftonline.com/echo');
+  check('Nach Entsperren wieder angemeldet', /ESTSAUTH=alice/.test(await pA.textContent('#cookie')));
+
+  // Ausschalten: Anmeldungen bleiben erhalten
+  const offBad = await send({ type: 'vault:disable', current: 'falsch falsch' });
+  check('Ausschalten nur mit Kennwort', !offBad.ok, JSON.stringify(offBad));
+  const off = await send({ type: 'vault:disable', current: PW2 });
+  check('Schutz ausgeschaltet', off.ok && !off.data.enabled, JSON.stringify(off));
+  const d2 = await dump();
+  check('Nach dem Ausschalten: Klartext zurück, nichts verloren', /alice-neu/.test(d2) && !/ejar:/.test(d2) && !/vault:meta/.test(d2), d2.slice(0, 300));
+  await pA.goto('https://login.microsoftonline.com/echo');
+  check('Anmeldung nach dem Ausschalten unverändert', /ESTSAUTH=alice/.test(await pA.textContent('#cookie')));
+
+  // Notfall: Kennwort und Wiederherstellungsschlüssel verloren
+  await send({ type: 'vault:enable', password: PW, recoveryKey: RK });
+  const resetUnlocked = await send({ type: 'vault:reset', confirm: 'ZURÜCKSETZEN' });
+  check('Zurücksetzen nur im gesperrten Zustand', !resetUnlocked.ok, JSON.stringify(resetUnlocked));
+  await send({ type: 'vault:lock' });
+  const resetBad = await send({ type: 'vault:reset', confirm: 'ja' });
+  check('Zurücksetzen verlangt Bestätigung', !resetBad.ok, JSON.stringify(resetBad));
+  const before = (await send({ type: 'popup:state' })).data.containers.length;
+  const rs = await send({ type: 'vault:reset', confirm: 'ZURÜCKSETZEN' });
+  const after = await send({ type: 'popup:state' });
+  check('Zurücksetzen: Schutz aus, Container bleiben', rs.ok && !rs.data.enabled && after.data.containers.length === before, JSON.stringify(rs));
+  check('Zurücksetzen: verschlüsselte Anmeldungen verworfen', !/ejar:|alice/.test(await dump()));
 } catch (e) {
   failed++;
   console.error(e);

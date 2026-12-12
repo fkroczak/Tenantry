@@ -5,26 +5,40 @@
  * aber gelöscht, wenn die Erweiterung entfernt wird. Die Sicherung ist eine
  * Datei, die der Benutzer selbst aufbewahrt:
  *   - immer: Container (ID, Name, Farbe)
- *   - optional: Anmeldungen (Cookies) – enthalten Zugangstoken!
+ *   - optional: Anmeldungen (Cookies). Sie enthalten Zugangstoken und werden
+ *     deshalb nur noch mit Kennwort verschlüsselt (AES-GCM, PBKDF2) exportiert.
+ *     Ältere, unverschlüsselte Sicherungen (Format 1) lassen sich weiter laden.
  */
 import type { StoredCookie } from '../shared/cookies';
 import { isExpired } from '../shared/cookies';
-import type { BackupResult, Container } from '../shared/types';
+import { BACKUP_NEEDS_PASSWORD, type BackupResult, type Container } from '../shared/types';
+import { checkPassword, openWithPassword, sealWithPassword, type PasswordSealed } from '../shared/vaultCrypto';
 import { applyCookies, flush, listCookies } from './jar';
 import { isValidColor, saveContainers, state } from './state';
+import { isLocked } from './vault';
 
-export const BACKUP_FORMAT = 'tenantry-backup/1';
+export const BACKUP_FORMAT = 'tenantry-backup/2';
+const LEGACY_FORMATS = ['tenantry-backup/1', BACKUP_FORMAT];
+const BACKUP_AAD = 'tenantry:backup:cookies';
 const K_LAST = 'backup:last';
 
 interface BackupFile {
-  format: typeof BACKUP_FORMAT;
+  format: string;
   exportedAt: string;
   version: string;
   containers: Container[];
+  /** Nur in alten Sicherungen (Format 1): Anmeldungen im Klartext. */
   cookies?: Record<string, StoredCookie[]>;
+  /** Anmeldungen, mit Kennwort verschlüsselt. */
+  secureCookies?: PasswordSealed;
 }
 
-export async function exportBackup(includeCookies: boolean): Promise<string> {
+export async function exportBackup(includeCookies: boolean, password?: unknown): Promise<string> {
+  if (includeCookies) {
+    if (isLocked()) throw new Error('Tenantry ist gesperrt. Zuerst entsperren.');
+    const err = checkPassword(password);
+    if (err) throw new Error(`Kennwort für die Sicherung: ${err}`);
+  }
   const file: BackupFile = {
     format: BACKUP_FORMAT,
     exportedAt: new Date().toISOString(),
@@ -32,7 +46,8 @@ export async function exportBackup(includeCookies: boolean): Promise<string> {
     containers: state.containers.map(({ id, name, color, createdAt, favorite }) => ({ id, name, color, createdAt, ...(favorite ? { favorite } : {}) })),
   };
   if (includeCookies) {
-    file.cookies = Object.fromEntries(state.containers.map((c) => [c.id, listCookies(c.id)]));
+    const cookies = Object.fromEntries(state.containers.map((c) => [c.id, listCookies(c.id)]));
+    file.secureCookies = await sealWithPassword(cookies, password as string, BACKUP_AAD);
   }
   await chrome.storage.local.set({ [K_LAST]: Date.now() });
   return JSON.stringify(file, null, 1);
@@ -65,7 +80,7 @@ export function planImport(
   raw: unknown,
 ): { containers: Container[]; idMap: Map<string, string>; added: number; updated: number } {
   const file = raw as Partial<BackupFile>;
-  if (!file || file.format !== BACKUP_FORMAT || !Array.isArray(file.containers)) {
+  if (!file || !LEGACY_FORMATS.includes(file.format as string) || !Array.isArray(file.containers)) {
     throw new Error('Keine gültige Tenantry-Sicherung.');
   }
   const containers = current.map((c) => ({ ...c }));
@@ -100,13 +115,26 @@ export function planImport(
   return { containers, idMap, added, updated };
 }
 
-export async function importBackup(json: string): Promise<{ result: BackupResult; changedCids: string[] }> {
+export async function importBackup(json: string, password?: unknown): Promise<{ result: BackupResult; changedCids: string[] }> {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
   } catch {
     throw new Error('Datei ist kein gültiges JSON.');
   }
+  planImport(state.containers, raw); // nur prüfen, noch nichts ändern
+  // Erst alles prüfen und entschlüsseln, dann ändern: ein Fehler lässt den Zustand unberührt.
+  let byCid = (raw as BackupFile).cookies;
+  const sealed = (raw as BackupFile).secureCookies;
+  if (sealed) {
+    if (typeof password !== 'string' || !password) throw new Error(BACKUP_NEEDS_PASSWORD);
+    const opened = await openWithPassword<Record<string, StoredCookie[]>>(sealed, password, BACKUP_AAD);
+    if (!opened) throw new Error('Kennwort für die Sicherung ist falsch.');
+    byCid = opened;
+  }
+  const hasCookies = !!byCid && typeof byCid === 'object' && Object.values(byCid).some((l) => Array.isArray(l) && l.length);
+  if (hasCookies && isLocked()) throw new Error('Tenantry ist gesperrt. Zuerst entsperren, dann die Sicherung laden.');
+
   const plan = planImport(state.containers, raw);
   state.containers = plan.containers;
   await saveContainers();
@@ -114,7 +142,6 @@ export async function importBackup(json: string): Promise<{ result: BackupResult
   const changedCids: string[] = [];
   let cookies = 0;
   const now = Date.now();
-  const byCid = (raw as BackupFile).cookies;
   if (byCid && typeof byCid === 'object') {
     for (const [bid, list] of Object.entries(byCid)) {
       const cid = plan.idMap.get(bid);

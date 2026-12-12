@@ -16,12 +16,15 @@ import {
   type PopupState,
   type Result,
   type UpdateInfo,
+  type VaultStatus,
+  BACKUP_NEEDS_PASSWORD,
 } from '../shared/types';
+import { checkPassword, generateRecoveryKey, normalizeRecoveryKey } from '../shared/vaultCrypto';
 
 type Item = Container & { tabCount: number };
 type Filter = 'all' | 'open' | 'fav';
 type Theme = 'auto' | 'light' | 'dark';
-type View = 'main' | 'update' | 'backup' | 'diag' | 'more';
+type View = 'main' | 'update' | 'backup' | 'diag' | 'more' | 'security' | 'locked';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const EXTERNAL_IDP_ORIGINS = ['https://*/*'];
@@ -55,7 +58,23 @@ const ui = {
   confirmDelete: null as string | null,
   newColor: 'green' as ContainerColor,
   view: 'main' as View,
+  /** Wiederherstellungsschlüssel, der gerade angezeigt wird (noch nicht gespeichert). */
+  pendingKey: null as null | { key: string; mode: 'enable'; password: string } | { key: string; mode: 'rotate'; current: string },
+  unlockKind: 'password' as 'password' | 'recovery',
+  /** Sicherungsdatei, die auf ihr Kennwort wartet. */
+  pendingImport: null as string | null,
 };
+
+const IDLE_LABELS: [number, string][] = [
+  [5, '5 Minuten'],
+  [15, '15 Minuten'],
+  [30, '30 Minuten'],
+  [60, '1 Stunde'],
+  [120, '2 Stunden'],
+  [240, '4 Stunden'],
+  [480, '8 Stunden'],
+  [0, 'Nie (nur bei Windows-Sperre / Chrome-Ende)'],
+];
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
@@ -97,8 +116,8 @@ function dot(color: ContainerColor): HTMLSpanElement {
   return h('span', { className: 'dot', style: `background:${COLOR_HEX[color]}` });
 }
 
-function saveFile(content: string, name: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+function saveFile(content: string, name: string, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = h('a', { href: url, download: name });
   document.body.append(a);
   a.click();
@@ -161,15 +180,26 @@ function renderTheme(): void {
 
 function showView(v: View): void {
   ui.view = v;
-  const map: Record<View, string> = { main: 'viewMain', update: 'viewUpdate', backup: 'viewBackup', diag: 'viewDiag', more: 'viewMore' };
+  const map: Record<View, string> = {
+    main: 'viewMain',
+    update: 'viewUpdate',
+    backup: 'viewBackup',
+    diag: 'viewDiag',
+    more: 'viewMore',
+    security: 'viewSecurity',
+    locked: 'viewLocked',
+  };
   for (const [k, id] of Object.entries(map)) $(id).hidden = k !== v;
-  const nav: Partial<Record<View, string>> = { backup: 'navBackup', diag: 'navDiag', more: 'navMore' };
+  $('bottomNav').hidden = v === 'locked';
+  $('currentChip').hidden = v === 'locked' || $('currentChip').hidden;
+  const nav: Partial<Record<View, string>> = { security: 'navSecurity', backup: 'navBackup', diag: 'navDiag', more: 'navMore' };
   for (const [k, id] of Object.entries(nav)) {
     if (k === v) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   showError(null);
   if (v === 'main') $('search').focus();
+  if (v === 'locked') $('unlockSecret').focus();
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +210,7 @@ async function refresh(): Promise<void> {
   try {
     ui.state = await call<PopupState>({ type: 'popup:state' });
     render();
+    renderVault(ui.state.vault);
   } catch (e) {
     showError(e);
   }
@@ -477,6 +508,7 @@ function closeCreate(): void {
 // ---------------------------------------------------------------------------
 
 function onKey(e: KeyboardEvent): void {
+  if (ui.view === 'locked') return;
   if (ui.view !== 'main') {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -565,6 +597,205 @@ function renderDiag(s: DiagStatus): void {
   ($('diagExport') as HTMLButtonElement).disabled = !s.count;
 }
 
+// ---------------------------------------------------------------------------
+// Schutz (Tresor)
+// ---------------------------------------------------------------------------
+
+function renderVault(v: VaultStatus): void {
+  if (ui.state) ui.state.vault = v;
+  $('lockBtn').hidden = !v.enabled || v.locked;
+  $('securityDot').hidden = v.enabled;
+  $('secOff').hidden = v.enabled || !!ui.pendingKey;
+  $('secOn').hidden = !v.enabled || !!ui.pendingKey;
+  $('secRecovery').hidden = !ui.pendingKey;
+  ($('secIdle') as HTMLSelectElement).value = String(v.idleMinutes);
+  ($('secScreen') as HTMLInputElement).checked = v.lockOnScreenLock;
+  const setPw = !v.locked && v.mustSetPassword;
+  $('unlockForm').hidden = !v.locked;
+  $('resetBox').hidden = !v.locked;
+  $('recoverPwForm').hidden = !setPw;
+  $('lockTitle').textContent = setPw ? 'Neues Kennwort festlegen' : 'Tenantry ist gesperrt';
+  if (setPw) {
+    if (ui.view !== 'locked') showView('locked');
+    $('recoverPw').focus();
+  } else if (v.locked) {
+    if (ui.view !== 'locked') showView('locked');
+    const wait = v.retryAt ? Math.ceil((v.retryAt - Date.now()) / 1000) : 0;
+    $('unlockLabel').textContent =
+      wait > 0
+        ? `Zu viele Fehlversuche. Bitte in ${wait} s erneut versuchen.`
+        : ui.unlockKind === 'recovery'
+          ? 'Wiederherstellungsschlüssel eingeben (25 Zeichen, Bindestriche sind egal).'
+          : 'Die Anmeldungen der Container sind verschlüsselt. Kennwort eingeben zum Entsperren.';
+  } else if (ui.view === 'locked') {
+    showView('main');
+  }
+}
+
+/** Zwei Kennwortfelder prüfen; wirft mit verständlicher Meldung. */
+function readNewPassword(a: string, b: string): string {
+  const pw = ($(a) as HTMLInputElement).value;
+  const err = checkPassword(pw);
+  if (err) throw new Error(err);
+  if (pw !== ($(b) as HTMLInputElement).value) throw new Error('Die beiden Kennwörter stimmen nicht überein.');
+  return pw;
+}
+
+function clearFields(...ids: string[]): void {
+  for (const id of ids) ($(id) as HTMLInputElement).value = '';
+}
+
+function showRecoveryKey(pending: NonNullable<typeof ui.pendingKey>): void {
+  ui.pendingKey = pending;
+  $('rkCode').textContent = pending.key;
+  ($('rkVerify') as HTMLInputElement).value = '';
+  ($('rkDone') as HTMLButtonElement).disabled = true;
+  $('rkDone').textContent = pending.mode === 'enable' ? 'Schutz einschalten' : 'Neuen Schlüssel übernehmen';
+  if (ui.state) renderVault(ui.state.vault);
+  ($('rkVerify') as HTMLInputElement).focus();
+}
+
+function initVaultUi(): void {
+  const idle = $('secIdle') as HTMLSelectElement;
+  for (const [m, label] of IDLE_LABELS) idle.append(h('option', { value: String(m) }, label));
+  idle.addEventListener('change', async () => {
+    try {
+      renderVault(await call<VaultStatus>({ type: 'vault:settings', idleMinutes: Number(idle.value) }));
+    } catch (e) {
+      showError(e);
+    }
+  });
+  $('secScreen').addEventListener('change', async (e) => {
+    try {
+      renderVault(await call<VaultStatus>({ type: 'vault:settings', lockOnScreenLock: (e.target as HTMLInputElement).checked }));
+    } catch (err) {
+      showError(err);
+    }
+  });
+
+  const lock = async () => {
+    renderVault(await call<VaultStatus>({ type: 'vault:lock' }));
+  };
+  bind('lockBtn', lock);
+  bind('secLockNow', lock);
+
+  // Entsperren
+  $('unlockToggle').addEventListener('click', () => {
+    ui.unlockKind = ui.unlockKind === 'password' ? 'recovery' : 'password';
+    const rec = ui.unlockKind === 'recovery';
+    const input = $('unlockSecret') as HTMLInputElement;
+    input.type = rec ? 'text' : 'password';
+    input.placeholder = rec ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : 'Kennwort';
+    input.value = '';
+    $('unlockToggle').textContent = rec ? 'Doch mit Kennwort entsperren' : 'Kennwort vergessen? Wiederherstellungsschlüssel verwenden';
+    if (ui.state) renderVault(ui.state.vault);
+    input.focus();
+  });
+  onSubmit('unlockForm', async () => {
+    const input = $('unlockSecret') as HTMLInputElement;
+    const btn = $('unlockSubmit') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Prüfe …';
+    try {
+      const v = await call<VaultStatus>({ type: 'vault:unlock', kind: ui.unlockKind, secret: input.value });
+      input.value = '';
+      renderVault(v);
+      await refresh();
+    } catch (e) {
+      input.select();
+      void call<VaultStatus>({ type: 'vault:status' }).then(renderVault, () => undefined);
+      throw e;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entsperren';
+    }
+  });
+  onSubmit('recoverPwForm', async () => {
+    const pw = readNewPassword('recoverPw', 'recoverPw2');
+    const v = await call<VaultStatus>({ type: 'vault:changePassword', kind: 'recovery', current: '', next: pw });
+    clearFields('recoverPw', 'recoverPw2');
+    renderVault(v);
+  });
+  bind('resetBtn', async () => {
+    renderVault(await call<VaultStatus>({ type: 'vault:reset', confirm: ($('resetConfirm') as HTMLInputElement).value.trim() }));
+    await refresh();
+  });
+
+  // Einrichten
+  onSubmit('setupForm', async () => {
+    const pw = readNewPassword('setupPw', 'setupPw2');
+    clearFields('setupPw', 'setupPw2');
+    showRecoveryKey({ key: generateRecoveryKey(), mode: 'enable', password: pw });
+  });
+  $('rkVerify').addEventListener('input', () => {
+    const typed = ($('rkVerify') as HTMLInputElement).value.trim().toUpperCase();
+    ($('rkDone') as HTMLButtonElement).disabled = !ui.pendingKey || typed !== ui.pendingKey.key.slice(-5);
+  });
+  bind('rkCopy', async () => {
+    await navigator.clipboard.writeText(ui.pendingKey?.key ?? '');
+    $('rkCopy').textContent = 'Kopiert ✓';
+  });
+  bind('rkSave', () => {
+    const k = ui.pendingKey?.key ?? '';
+    saveFile(
+      `Tenantry – Wiederherstellungsschlüssel\r\n\r\n${k}\r\n\r\nErstellt: ${new Date().toLocaleString()}\r\n` +
+        'Damit lassen sich die verschlüsselten Anmeldungen entsperren, falls das Kennwort vergessen wurde.\r\n' +
+        'Sicher aufbewahren (Passwortmanager, ausgedruckt) und diese Datei danach vom Rechner löschen.\r\n',
+      `tenantry-wiederherstellungsschluessel-${stamp()}.txt`,
+      'text/plain',
+    );
+  });
+  bind('rkCancel', () => {
+    ui.pendingKey = null;
+    if (ui.state) renderVault(ui.state.vault);
+  });
+  bind('rkDone', async () => {
+    const p = ui.pendingKey;
+    if (!p || !normalizeRecoveryKey(p.key)) return;
+    $('secInfo').textContent = 'Verschlüssele …';
+    const v =
+      p.mode === 'enable'
+        ? await call<VaultStatus>({ type: 'vault:enable', password: p.password, recoveryKey: p.key })
+        : await call<VaultStatus>({ type: 'vault:newRecoveryKey', current: p.current, recoveryKey: p.key });
+    ui.pendingKey = null;
+    $('rkCopy').textContent = 'Kopieren';
+    $('secInfo').textContent = p.mode === 'enable' ? 'Schutz ist eingeschaltet.' : 'Neuer Wiederherstellungsschlüssel ist gültig.';
+    renderVault(v);
+  });
+
+  // Verwalten
+  onSubmit('pwForm', async () => {
+    const next = readNewPassword('pwNext', 'pwNext2');
+    await call({ type: 'vault:changePassword', kind: 'password', current: ($('pwCurrent') as HTMLInputElement).value, next });
+    clearFields('pwCurrent', 'pwNext', 'pwNext2');
+    $('secInfo').textContent = 'Kennwort geändert.';
+  });
+  onSubmit('rkForm', async () => {
+    const current = ($('rkCurrent') as HTMLInputElement).value;
+    // Kennwort vorab prüfen, damit der neue Schlüssel nicht umsonst notiert wird.
+    await call({ type: 'vault:changePassword', kind: 'password', current, next: current });
+    clearFields('rkCurrent');
+    showRecoveryKey({ key: generateRecoveryKey(), mode: 'rotate', current });
+  });
+  onSubmit('offForm', async () => {
+    renderVault(await call<VaultStatus>({ type: 'vault:disable', current: ($('offCurrent') as HTMLInputElement).value }));
+    clearFields('offCurrent');
+    $('secInfo').textContent = 'Schutz ausgeschaltet. Anmeldungen sind wieder unverschlüsselt gespeichert.';
+  });
+}
+
+function onSubmit(id: string, fn: () => Promise<unknown>): void {
+  $(id).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      showError(null);
+      await fn();
+    } catch (err) {
+      showError(err);
+    }
+  });
+}
+
 function bind(id: string, fn: () => Promise<unknown> | void): void {
   $(id).addEventListener('click', async () => {
     try {
@@ -633,6 +864,7 @@ async function init(): Promise<void> {
 
   // Navigation
   const nav = (v: View) => () => showView(ui.view === v ? 'main' : v);
+  $('navSecurity').addEventListener('click', nav('security'));
   $('navBackup').addEventListener('click', nav('backup'));
   $('navDiag').addEventListener('click', nav('diag'));
   $('navMore').addEventListener('click', nav('more'));
@@ -649,27 +881,54 @@ async function init(): Promise<void> {
   });
 
   // Sicherung
+  $('backupCookies').addEventListener('change', (e) => {
+    $('backupPwBox').hidden = !(e.target as HTMLInputElement).checked;
+  });
   bind('backupExport', async () => {
     const withCookies = ($('backupCookies') as HTMLInputElement).checked;
-    const json = await call<string>({ type: 'backup:export', includeCookies: withCookies });
+    const password = withCookies ? readNewPassword('backupPw', 'backupPw2') : undefined;
+    const json = await call<string>({ type: 'backup:export', includeCookies: withCookies, ...(password ? { password } : {}) });
+    clearFields('backupPw', 'backupPw2');
     saveFile(json, `tenantry-sicherung-${withCookies ? 'mit-anmeldungen-' : ''}${stamp()}.json`);
     renderBackup(await call<number | null>({ type: 'backup:status' }));
   });
   const file = $('backupFile') as HTMLInputElement;
   $('backupImport').addEventListener('click', () => file.click());
-  file.addEventListener('change', async () => {
-    const f = file.files?.[0];
-    file.value = '';
-    if (!f) return;
+  const doImport = async (json: string, password?: string) => {
     try {
-      const r = await call<BackupResult>({ type: 'backup:import', json: await f.text() });
+      const r = await call<BackupResult>({ type: 'backup:import', json, ...(password ? { password } : {}) });
+      ui.pendingImport = null;
+      $('backupImportPwForm').hidden = true;
+      clearFields('backupImportPw');
       $('backupInfo').textContent =
         `Wiederhergestellt: ${r.added} neue, ${r.updated} aktualisierte Container` + (r.cookies ? `, ${r.cookies} Anmelde-Cookies.` : '.');
       showError(null);
       await refresh();
     } catch (e) {
+      if (e instanceof Error && e.message === BACKUP_NEEDS_PASSWORD) {
+        ui.pendingImport = json;
+        $('backupImportPwForm').hidden = false;
+        ($('backupImportPw') as HTMLInputElement).focus();
+        showError(null);
+        return;
+      }
       showError(e);
     }
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (!f) return;
+    await doImport(await f.text());
+  });
+  $('backupImportPwForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (ui.pendingImport) void doImport(ui.pendingImport, ($('backupImportPw') as HTMLInputElement).value);
+  });
+  bind('backupImportPwCancel', () => {
+    ui.pendingImport = null;
+    clearFields('backupImportPw');
+    $('backupImportPwForm').hidden = true;
   });
 
   // Diagnose
@@ -695,9 +954,11 @@ async function init(): Promise<void> {
     $('clearSw').textContent = 'Entfernt ✓';
   });
 
+  initVaultUi();
   await refresh();
   ($('externalIdp') as HTMLInputElement).checked = !!ui.state?.externalIdpEnabled;
-  search.focus();
+  if (ui.state) renderVault(ui.state.vault);
+  if (!ui.state?.vault.locked) search.focus();
 
   // Status im Hintergrund nachladen
   void call<UpdateInfo>({ type: 'update:status' }).then(renderUpdate, () => undefined);

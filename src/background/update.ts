@@ -10,6 +10,7 @@
  */
 import type { UpdateInfo } from '../shared/types';
 import { warn } from './util';
+import { isLocked } from './vault';
 
 export const RELEASES_API = 'https://api.github.com/repos/fkroczak/Tenantry/releases/latest';
 export const RELEASES_PAGE = 'https://github.com/fkroczak/Tenantry/releases/latest';
@@ -78,8 +79,16 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   return info;
 }
 
-/** Standard-Badge (gilt für Tabs ohne eigenen Container-Badge). */
+/** Standard-Badge (gilt für Tabs ohne eigenen Container-Badge): gesperrt oder Update. */
 export async function showUpdateBadge(info?: UpdateInfo): Promise<void> {
+  if (isLocked()) {
+    // Gesperrt hat Vorrang vor dem Update-Hinweis.
+    await chrome.action.setBadgeText({ text: '🔒' }).catch(() => undefined);
+    await chrome.action.setBadgeBackgroundColor({ color: '#5f6368' }).catch(() => undefined);
+    await chrome.action.setTitle({ title: 'Tenantry – gesperrt' }).catch(() => undefined);
+    return;
+  }
+  await chrome.action.setTitle({ title: 'Tenantry' }).catch(() => undefined);
   const i = info ?? (await getUpdateInfo());
   await chrome.action.setBadgeText({ text: i.available ? '↑' : '' }).catch(() => undefined);
   if (i.available) await chrome.action.setBadgeBackgroundColor({ color: '#188038' }).catch(() => undefined);

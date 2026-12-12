@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tenantry – gesperrt</title>
+    <link rel="icon" href="icons/icon32.png" />
+    <link rel="stylesheet" href="popup.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body class="page">
+    <main>
+      <div class="lockhead">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        <h2>Tenantry ist gesperrt</h2>
+      </div>
+      <p id="where" class="muted small"></p>
+      <form id="form" class="stack">
+        <input id="secret" type="password" autocomplete="off" spellcheck="false" placeholder="Kennwort" required autofocus />
+        <button id="submit" type="submit" class="primary">Entsperren</button>
+        <button id="toggle" type="button" class="linkish">Kennwort vergessen? Wiederherstellungsschlüssel verwenden</button>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+      <p class="muted small">Nach dem Entsperren geht es in allen Container-Tabs automatisch weiter.</p>
+    </main>
+    <script src="lock.js"></script>
+  </body>
+</html>

@@ -61,7 +61,29 @@ export interface PopupState {
   containers: (Container & { tabCount: number })[];
   current: { tabId: number; containerId: string | null; url: string | null } | null;
   externalIdpEnabled: boolean;
+  vault: VaultStatus;
 }
+
+export interface VaultSettings {
+  /** Sperre nach so vielen Minuten ohne Eingabe am Rechner; 0 = nie. */
+  idleMinutes: number;
+  /** Sperre, sobald Windows gesperrt wird (Win+L, Bildschirmschoner mit Sperre). */
+  lockOnScreenLock: boolean;
+}
+
+export interface VaultStatus extends VaultSettings {
+  enabled: boolean;
+  locked: boolean;
+  /** Zeitpunkt, ab dem nach Fehlversuchen wieder entsperrt werden darf. */
+  retryAt: number | null;
+  /** Mit dem Wiederherstellungsschlüssel entsperrt: neues Kennwort festlegen. */
+  mustSetPassword: boolean;
+}
+
+export type SecretKind = 'password' | 'recovery';
+
+/** Fehlertext, an dem das Popup erkennt, dass eine Sicherung ein Kennwort braucht. */
+export const BACKUP_NEEDS_PASSWORD = 'Diese Sicherung ist mit einem Kennwort geschützt.';
 
 export type PopupRequest =
   | { type: 'popup:state' }
@@ -79,9 +101,18 @@ export type PopupRequest =
   | { type: 'update:status' }
   | { type: 'update:check' }
   | { type: 'update:reload' }
-  | { type: 'backup:export'; includeCookies: boolean }
-  | { type: 'backup:import'; json: string }
-  | { type: 'backup:status' };
+  | { type: 'backup:export'; includeCookies: boolean; password?: string }
+  | { type: 'backup:import'; json: string; password?: string }
+  | { type: 'backup:status' }
+  | { type: 'vault:status' }
+  | { type: 'vault:enable'; password: string; recoveryKey: string }
+  | { type: 'vault:unlock'; kind: SecretKind; secret: string }
+  | { type: 'vault:lock' }
+  | { type: 'vault:changePassword'; kind: SecretKind; current: string; next: string }
+  | { type: 'vault:newRecoveryKey'; current: string; recoveryKey: string }
+  | { type: 'vault:disable'; current: string }
+  | { type: 'vault:reset'; confirm: string }
+  | { type: 'vault:settings'; idleMinutes?: number; lockOnScreenLock?: boolean };
 
 export interface UpdateInfo {
   current: string;
@@ -113,6 +144,14 @@ export type ContentRequest =
 export interface HelloResponse {
   cid: string | null;
   cookies: CookieTuple[];
+  /** Tenantry ist gesperrt: Seite verdecken. */
+  locked?: boolean;
+}
+
+/** Background -> Content (Bridge): Sperre anzeigen / aufheben. */
+export interface LockPush {
+  type: 'bg:lock';
+  locked: boolean;
 }
 
 /** Background -> Content (Bridge) */

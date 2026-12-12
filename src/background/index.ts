@@ -40,6 +40,21 @@ import { redactUrl, summarizeSetCookie } from './diagFormat';
 import { missingCookies, RetryLimiter } from './stale';
 import { checkForUpdate, getUpdateInfo, reloadIfUpdatedOnDisk, showUpdateBadge, versionOnDisk } from './update';
 import { log, randomId, warn } from './util';
+import { initVault, isLocked, status as vaultStatus } from './vault';
+import {
+  applyIdleSettings,
+  changePassword,
+  disable as disableVault,
+  enable as enableVault,
+  lockNow,
+  lockUrlFor,
+  newRecoveryKey,
+  onIdleState,
+  redirectIfLocked,
+  reset as resetVault,
+  unlock,
+  updateSettings,
+} from './security';
 
 const EXTERNAL_IDP_ORIGINS = ['https://*/*'];
 
@@ -55,6 +70,8 @@ registerDiagListeners(ready);
 
 async function boot(): Promise<void> {
   const { fresh } = await loadState();
+  await initVault();
+  applyIdleSettings();
   await loadJars(state.containers.map((c) => c.id));
 
   // Tab-Zuordnungen auf existierende Tabs reduzieren.
@@ -74,8 +91,11 @@ async function boot(): Promise<void> {
     await markBooted();
     for (const tabId of recovered.keys()) {
       const tab = await chrome.tabs.get(tabId).catch(() => null);
-      // Bereits geladene Seiten wurden ohne Container-Cookies geladen -> neu laden.
-      if (tab && !tab.discarded && urlInScope(tab.url)) void chrome.tabs.reload(tabId);
+      // Bereits geladene Seiten wurden ohne Container-Cookies geladen -> neu laden
+      // (gesperrt: direkt auf die Sperrseite).
+      if (!tab || tab.discarded || !urlInScope(tab.url)) continue;
+      if (isLocked()) void chrome.tabs.update(tabId, { url: lockUrlFor(tab.url!) }).catch(() => undefined);
+      else void chrome.tabs.reload(tabId);
     }
     log('Neustart: Tabs aus Gruppen wiederhergestellt', recovered.size);
   } else {
@@ -208,6 +228,13 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener((d) => {
     if (cid) await assignTab(d.tabId, cid);
   });
 });
+
+// Gesperrt: Container-Tabs zeigen statt M365 die Sperrseite.
+chrome.webNavigation.onBeforeNavigate.addListener((d) => {
+  void ready.then(() => redirectIfLocked(d.tabId, d.frameId, d.url));
+});
+
+chrome.idle.onStateChanged.addListener((st) => void ready.then(() => onIdleState(st)));
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   staleRetry.forget(tabId);
@@ -363,7 +390,7 @@ async function handleContent(msg: ContentRequest, sender: chrome.runtime.Message
   const cid = state.tabs.get(tabId) ?? null;
   switch (msg.type) {
     case 'content:hello': {
-      const res: HelloResponse = { cid, cookies: cid ? jsCookies(cid) : [] };
+      const res: HelloResponse = { cid, cookies: cid ? jsCookies(cid) : [], ...(cid && isLocked() ? { locked: true } : {}) };
       if (cid) diag('content:hello', { tab: tabId, frame: sender.frameId, url: redactUrl(sender.url) });
       return res;
     }
@@ -384,7 +411,28 @@ async function handleContent(msg: ContentRequest, sender: chrome.runtime.Message
   return null;
 }
 
+/** Anfragen, die auch im gesperrten Zustand erlaubt sind. */
+const ALLOWED_WHEN_LOCKED = new Set<PopupRequest['type']>([
+  'popup:state',
+  'vault:status',
+  'vault:unlock',
+  'vault:lock',
+  'vault:reset',
+  'vault:disable',
+  'vault:settings',
+  'backup:status',
+  'update:status',
+  'update:check',
+  'update:reload',
+  'diag:status',
+  'diag:start',
+  'diag:stop',
+  'diag:clear',
+  'diag:export',
+]);
+
 async function handlePopup(msg: PopupRequest): Promise<unknown> {
+  if (isLocked() && !ALLOWED_WHEN_LOCKED.has(msg.type)) throw new Error('Tenantry ist gesperrt. Bitte zuerst entsperren.');
   switch (msg.type) {
     case 'popup:state': {
       const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -395,6 +443,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
             ? { tabId: active.id, containerId: state.tabs.get(active.id) ?? null, url: active.url ?? null }
             : null,
         externalIdpEnabled: await chrome.permissions.contains({ origins: EXTERNAL_IDP_ORIGINS }),
+        vault: await vaultStatus(),
       };
       return res;
     }
@@ -479,14 +528,46 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
     case 'backup:status':
       return lastBackupAt();
     case 'backup:export':
-      return exportBackup(!!msg.includeCookies);
+      return exportBackup(!!msg.includeCookies, msg.password);
     case 'backup:import': {
       if (typeof msg.json !== 'string' || msg.json.length > 20_000_000) throw new Error('Ungültige Datei.');
-      const { result, changedCids } = await importBackup(msg.json);
+      const { result, changedCids } = await importBackup(msg.json, msg.password);
       for (const cid of changedCids) await onJarChanged(cid);
       await adoptOpenGroups();
       return result;
     }
+    case 'vault:status':
+      return vaultStatus();
+    case 'vault:enable':
+      await enableVault(msg.password, msg.recoveryKey);
+      await showUpdateBadge();
+      return vaultStatus();
+    case 'vault:unlock':
+      if (msg.kind !== 'password' && msg.kind !== 'recovery') throw new Error('Ungültige Anfrage.');
+      await unlock(msg.kind, msg.secret);
+      return vaultStatus();
+    case 'vault:lock':
+      await lockNow('manuell');
+      return vaultStatus();
+    case 'vault:changePassword':
+      if (msg.kind !== 'password' && msg.kind !== 'recovery') throw new Error('Ungültige Anfrage.');
+      await changePassword(msg.kind, msg.current, msg.next);
+      return vaultStatus();
+    case 'vault:newRecoveryKey':
+      await newRecoveryKey(msg.current, msg.recoveryKey);
+      return vaultStatus();
+    case 'vault:disable':
+      await disableVault(msg.current);
+      return vaultStatus();
+    case 'vault:reset':
+      await resetVault(msg.confirm);
+      return vaultStatus();
+    case 'vault:settings':
+      await updateSettings({
+        ...(msg.idleMinutes !== undefined ? { idleMinutes: msg.idleMinutes } : {}),
+        ...(msg.lockOnScreenLock !== undefined ? { lockOnScreenLock: msg.lockOnScreenLock } : {}),
+      });
+      return vaultStatus();
     case 'maintenance:clearServiceWorkers': {
       await chrome.browsingData.remove(
         { origins: [...KNOWN_APP_ORIGINS] as [string, ...string[]] },

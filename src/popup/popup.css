@@ -95,7 +95,7 @@ kbd { font: 500 10.5px ui-monospace, 'Cascadia Mono', Consolas, monospace; color
 .spacer { flex: 1; }
 
 /* ---- Bedienelemente ---- */
-button, select, input[type='text'] {
+button, select, input[type='text'], input[type='password'] {
   font: inherit; color: inherit;
   border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); padding: 5px 10px; min-height: 30px;
@@ -211,6 +211,33 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .error { margin: 0 14px 8px; padding: 8px 10px; border-radius: 8px; background: var(--danger-bg); color: var(--danger); }
 
 /* ---- Navigation unten ---- */
-.bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-top: 1px solid var(--line); padding: 4px 6px; }
+.bottom { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; border-top: 1px solid var(--line); padding: 4px 6px; }
 .bottom button { border: 0; background: transparent; color: var(--muted); font-size: 11.5px; padding: 8px 4px; }
 .bottom button:hover, .bottom button[aria-current='page'] { color: var(--fg); background: var(--surface); }
+
+/* ---- Schutz / Sperre ---- */
+.stack { display: grid; gap: 8px; }
+.stack input { background: var(--bg); }
+.lockhead { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
+.lockhead svg { width: 20px; height: 20px; color: var(--accent-text); }
+.lockhead h2 { margin: 0; font-size: 15px; font-weight: 650; }
+button.linkish { border: 0; background: transparent; color: var(--accent-text); font-size: 11.5px; min-height: 0; padding: 2px 0; justify-content: flex-start; }
+button.linkish:hover { background: transparent; text-decoration: underline; }
+.rk {
+  display: block; text-align: center; padding: 10px 6px; border-radius: 8px; background: var(--surface);
+  font: 600 14px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: .04em; user-select: all; word-break: break-all;
+}
+details { display: grid; gap: 8px; }
+details > summary { cursor: pointer; color: var(--fg); font-size: 12px; padding: 2px 0; }
+details[open] > summary { margin-bottom: 8px; }
+.danger-zone > summary { color: var(--muted); font-size: 11.5px; }
+.danger-zone { margin-top: 6px; }
+.danger-zone p { margin-bottom: 8px; }
+.danger-zone input { margin-bottom: 8px; width: 100%; }
+
+/* Sperrseite in einem Tab (lock.html) */
+body.page { width: auto; max-height: none; min-height: 100vh; align-items: center; justify-content: center; }
+body.page main { width: 360px; display: grid; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; }
+body.page main p { margin: 0; }
+body.page.embed { min-height: 100vh; }
+body.page.embed main { border: 0; }

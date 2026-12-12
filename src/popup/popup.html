@@ -13,6 +13,9 @@
       <span id="currentChip" class="chip" hidden></span>
       <span class="spacer"></span>
       <button id="updateChip" class="chip ok" type="button" hidden></button>
+      <button id="lockBtn" class="icon ghost" type="button" title="Jetzt sperren" aria-label="Jetzt sperren" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+      </button>
       <button id="themeBtn" class="icon ghost" type="button"></button>
     </header>
 
@@ -49,7 +52,115 @@
       </p>
     </section>
 
+    <!-- Gesperrt -->
+    <section id="viewLocked" class="view sub" hidden>
+      <div class="lockhead">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        <h2 id="lockTitle">Tenantry ist gesperrt</h2>
+      </div>
+      <form id="unlockForm" class="stack">
+        <p id="unlockLabel" class="muted small">Die Anmeldungen der Container sind verschlüsselt. Kennwort eingeben zum Entsperren.</p>
+        <input id="unlockSecret" type="password" autocomplete="off" spellcheck="false" placeholder="Kennwort" required />
+        <button id="unlockSubmit" type="submit" class="primary">Entsperren</button>
+        <button id="unlockToggle" type="button" class="linkish">Kennwort vergessen? Wiederherstellungsschlüssel verwenden</button>
+      </form>
+      <form id="recoverPwForm" class="stack" hidden>
+        <div class="card"><strong>Entsperrt mit dem Wiederherstellungsschlüssel</strong><span class="muted small">Bitte jetzt ein neues Kennwort festlegen.</span></div>
+        <input id="recoverPw" type="password" autocomplete="off" placeholder="Neues Kennwort (mind. 10 Zeichen)" required />
+        <input id="recoverPw2" type="password" autocomplete="off" placeholder="Neues Kennwort wiederholen" required />
+        <button type="submit" class="primary">Kennwort speichern</button>
+      </form>
+      <details id="resetBox" class="danger-zone">
+        <summary>Kennwort und Wiederherstellungsschlüssel verloren?</summary>
+        <p class="muted small">
+          Dann lassen sich die gespeicherten Anmeldungen nicht mehr entschlüsseln. Zurücksetzen verwirft sie und schaltet den Schutz
+          aus. <b>Container, Namen und Farben bleiben erhalten</b>, in den Tenants meldest du dich einfach neu an.
+        </p>
+        <input id="resetConfirm" type="text" autocomplete="off" placeholder="Zur Bestätigung: ZURÜCKSETZEN" />
+        <button id="resetBtn" type="button" class="danger">Anmeldungen verwerfen und Schutz zurücksetzen</button>
+      </details>
+    </section>
+
     <!-- Unteransichten -->
+    <section id="viewSecurity" class="view sub" hidden>
+      <div class="subhead"><button class="back icon ghost" type="button" aria-label="Zurück"></button><h2>Schutz der Anmeldungen</h2></div>
+
+      <div id="secOff" class="stack">
+        <p class="muted small">
+          Verschlüsselt die Anmeldungen aller Container (AES-256) mit einem Kennwort. Gestohlene Profil-Dateien sind ohne Kennwort
+          wertlos. Tenantry sperrt sich beim Schließen von Chrome, bei der Windows-Sperre und nach Inaktivität.
+        </p>
+        <form id="setupForm" class="stack">
+          <input id="setupPw" type="password" autocomplete="off" placeholder="Kennwort (mind. 10 Zeichen)" required />
+          <input id="setupPw2" type="password" autocomplete="off" placeholder="Kennwort wiederholen" required />
+          <p class="muted small">Tipp: mehrere Wörter, z. B. „Kaffee Fahrrad Wolke 7“. Nicht dein Windows- oder M365-Kennwort.</p>
+          <button type="submit" class="primary">Weiter</button>
+        </form>
+      </div>
+
+      <div id="secRecovery" class="stack" hidden>
+        <strong>Wiederherstellungsschlüssel</strong>
+        <p class="muted small">
+          Damit kommst du an die Anmeldungen, falls das Kennwort vergessen wird. Er wird <b>nur jetzt</b> angezeigt. Ausdrucken oder im
+          Firmen-Passwortmanager ablegen, nicht als Datei auf diesem Rechner lassen.
+        </p>
+        <code id="rkCode" class="rk"></code>
+        <div class="row">
+          <button id="rkCopy" type="button">Kopieren</button>
+          <button id="rkSave" type="button">Als Datei speichern</button>
+        </div>
+        <label class="field">
+          <span>Zur Kontrolle die letzten 5 Zeichen eingeben</span>
+          <input id="rkVerify" type="text" autocomplete="off" spellcheck="false" maxlength="5" />
+        </label>
+        <div class="row end">
+          <button id="rkCancel" type="button" class="ghost">Abbrechen</button>
+          <button id="rkDone" type="button" class="primary" disabled>Schutz einschalten</button>
+        </div>
+      </div>
+
+      <div id="secOn" class="stack" hidden>
+        <div class="card"><strong>Schutz aktiv</strong><span class="muted small">Anmeldungen werden nur verschlüsselt gespeichert.</span></div>
+        <button id="secLockNow" type="button" class="primary">Jetzt sperren</button>
+        <label class="field">
+          <span>Automatisch sperren nach Inaktivität am Rechner</span>
+          <select id="secIdle"></select>
+        </label>
+        <label class="check">
+          <input id="secScreen" type="checkbox" />
+          <span>Sperren, wenn Windows gesperrt wird (Win+L)</span>
+        </label>
+        <hr />
+        <details>
+          <summary>Kennwort ändern</summary>
+          <form id="pwForm" class="stack">
+            <input id="pwCurrent" type="password" autocomplete="off" placeholder="Aktuelles Kennwort" required />
+            <input id="pwNext" type="password" autocomplete="off" placeholder="Neues Kennwort" required />
+            <input id="pwNext2" type="password" autocomplete="off" placeholder="Neues Kennwort wiederholen" required />
+            <button type="submit">Kennwort ändern</button>
+          </form>
+        </details>
+        <details>
+          <summary>Neuen Wiederherstellungsschlüssel erstellen</summary>
+          <form id="rkForm" class="stack">
+            <p class="muted small">Der bisherige Schlüssel wird danach ungültig.</p>
+            <input id="rkCurrent" type="password" autocomplete="off" placeholder="Aktuelles Kennwort" required />
+            <button type="submit">Neuen Schlüssel erstellen</button>
+          </form>
+        </details>
+        <details>
+          <summary>Schutz ausschalten</summary>
+          <form id="offForm" class="stack">
+            <p class="muted small">Die Anmeldungen werden danach wieder unverschlüsselt gespeichert.</p>
+            <input id="offCurrent" type="password" autocomplete="off" placeholder="Aktuelles Kennwort" required />
+            <button type="submit" class="danger">Schutz ausschalten</button>
+          </form>
+        </details>
+      </div>
+      <p id="secInfo" class="muted small" role="status"></p>
+    </section>
+
+
     <section id="viewUpdate" class="view sub" hidden>
       <div class="subhead"><button class="back icon ghost" type="button" aria-label="Zurück"></button><h2>Update</h2></div>
       <div class="card">
@@ -74,13 +185,26 @@
       </p>
       <label class="check">
         <input id="backupCookies" type="checkbox" />
-        <span>Anmeldungen einschließen<br /><span class="muted small">Die Datei enthält dann Zugangstoken – sicher aufbewahren.</span></span>
+        <span>Anmeldungen einschließen<br /><span class="muted small">Werden mit einem Kennwort verschlüsselt in der Datei abgelegt.</span></span>
       </label>
+      <div id="backupPwBox" class="stack" hidden>
+        <input id="backupPw" type="password" autocomplete="off" placeholder="Kennwort für die Sicherung (mind. 10 Zeichen)" />
+        <input id="backupPw2" type="password" autocomplete="off" placeholder="Kennwort wiederholen" />
+        <p class="muted small">Ohne dieses Kennwort lassen sich die Anmeldungen aus der Datei nicht wiederherstellen.</p>
+      </div>
       <div class="row">
         <button id="backupExport" type="button" class="primary">Sicherung speichern</button>
         <button id="backupImport" type="button">Sicherung laden …</button>
         <input id="backupFile" type="file" accept=".json,application/json" hidden />
       </div>
+      <form id="backupImportPwForm" class="stack" hidden>
+        <span class="muted small">Die Sicherung enthält verschlüsselte Anmeldungen.</span>
+        <input id="backupImportPw" type="password" autocomplete="off" placeholder="Kennwort der Sicherung" required />
+        <div class="row end">
+          <button id="backupImportPwCancel" type="button" class="ghost">Abbrechen</button>
+          <button type="submit" class="primary">Laden</button>
+        </div>
+      </form>
       <p id="backupInfo" class="muted small"></p>
     </section>
 
@@ -130,7 +254,8 @@
 
     <p id="error" class="error" role="alert" hidden></p>
 
-    <nav class="bottom">
+    <nav id="bottomNav" class="bottom">
+      <button id="navSecurity" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Schutz<span id="securityDot" class="dot warn" hidden></span></button>
       <button id="navBackup" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /></svg>Sicherung<span id="backupDot" class="dot warn" hidden></span></button>
       <button id="navDiag" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Diagnose<span id="diagDot" class="dot rec" hidden></span></button>
       <button id="navMore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>Mehr</button>
