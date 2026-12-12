@@ -60,6 +60,7 @@
       </div>
       <form id="unlockForm" class="stack">
         <p id="unlockLabel" class="muted small">Die Anmeldungen der Container sind verschlüsselt. Kennwort eingeben zum Entsperren.</p>
+        <button id="unlockHello" type="button" class="primary" hidden>Mit Windows Hello entsperren</button>
         <input id="unlockSecret" type="password" autocomplete="off" spellcheck="false" placeholder="Kennwort" required />
         <button id="unlockSubmit" type="submit" class="primary">Entsperren</button>
         <button id="unlockToggle" type="button" class="linkish">Kennwort vergessen? Wiederherstellungsschlüssel verwenden</button>
@@ -130,6 +131,13 @@
           <input id="secScreen" type="checkbox" />
           <span>Sperren, wenn Windows gesperrt wird (Win+L)</span>
         </label>
+        <hr />
+        <div class="stack">
+          <strong class="h">Windows Hello</strong>
+          <p class="muted small">Entsperren mit Fingerabdruck, Gesicht oder Windows-PIN. Sicherer als ein Kennwort: Der Schlüssel bleibt im Sicherheitschip.</p>
+          <ul id="deviceList" class="devices"></ul>
+          <button id="helloSetup" type="button">Windows Hello einrichten</button>
+        </div>
         <hr />
         <details>
           <summary>Kennwort ändern</summary>

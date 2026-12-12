@@ -78,9 +78,11 @@ export interface VaultStatus extends VaultSettings {
   retryAt: number | null;
   /** Mit dem Wiederherstellungsschlüssel entsperrt: neues Kennwort festlegen. */
   mustSetPassword: boolean;
+  /** Eingerichtete Geräte für Windows Hello / Passkey. */
+  devices: { id: string; label: string; createdAt: number }[];
 }
 
-export type SecretKind = 'password' | 'recovery';
+export type SecretKind = 'password' | 'recovery' | 'webauthn';
 
 /** Fehlertext, an dem das Popup erkennt, dass eine Sicherung ein Kennwort braucht. */
 export const BACKUP_NEEDS_PASSWORD = 'Diese Sicherung ist mit einem Kennwort geschützt.';
@@ -112,7 +114,11 @@ export type PopupRequest =
   | { type: 'vault:newRecoveryKey'; current: string; recoveryKey: string }
   | { type: 'vault:disable'; current: string }
   | { type: 'vault:reset'; confirm: string }
-  | { type: 'vault:settings'; idleMinutes?: number; lockOnScreenLock?: boolean };
+  | { type: 'vault:settings'; idleMinutes?: number; lockOnScreenLock?: boolean }
+  | { type: 'vault:verifyPassword'; password: string }
+  | { type: 'vault:webauthnOptions' }
+  | { type: 'vault:addDevice'; password: string; credentialId: string; salt: string; prf: string; label: string }
+  | { type: 'vault:removeDevice'; credentialId: string };
 
 export interface UpdateInfo {
   current: string;

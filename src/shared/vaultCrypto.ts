@@ -6,8 +6,12 @@
  *   - Der DEK liegt nur verpackt auf der Festplatte, einmal pro Slot:
  *       password  -> Schlüssel aus dem Kennwort (PBKDF2-SHA256, 1 Mio. Runden)
  *       recovery  -> Schlüssel aus dem Wiederherstellungsschlüssel (125 Bit Zufall)
- *     Weitere Slots (z. B. Windows Hello) lassen sich ergänzen, ohne die
- *     Daten neu zu verschlüsseln. Kennwortwechsel = nur Slot neu verpacken.
+ *       webauthn  -> Schlüssel aus der WebAuthn-PRF-Erweiterung (Windows Hello,
+ *                    Sicherheitsschlüssel, Passkey). Das Geheimnis entsteht im
+ *                    Gerät (TPM) und nur nach Fingerabdruck, Gesicht oder PIN;
+ *                    es liegt nie auf der Festplatte. Mehrere Geräte möglich.
+ *     Slots lassen sich ergänzen, ohne die Daten neu zu verschlüsseln.
+ *     Kennwortwechsel = nur Slot neu verpacken.
  *   - AES-GCM erkennt ein falsches Kennwort (Authentifizierung schlägt fehl)
  *     und jede Manipulation der Daten. Die „Additional Data“ bindet jeden
  *     Datensatz an seinen Zweck (z. B. Container-ID), Datensätze lassen sich
@@ -28,15 +32,29 @@ export interface Kdf {
   iter: number;
 }
 
-export type SlotKind = 'password' | 'recovery';
+export type SecretSlotKind = 'password' | 'recovery';
+export type SlotKind = SecretSlotKind | 'webauthn';
 
-export interface Slot {
-  kind: SlotKind;
+export interface SecretSlot {
+  kind: SecretSlotKind;
   kdf: Kdf;
   /** Verpackter Datenschlüssel. */
   key: Sealed;
   createdAt: number;
 }
+
+export interface WebAuthnSlot {
+  kind: 'webauthn';
+  /** Credential-ID (Base64). */
+  cred: string;
+  /** PRF-Eingabe (Base64, 32 Byte), je Gerät zufällig. */
+  salt: string;
+  label: string;
+  key: Sealed;
+  createdAt: number;
+}
+
+export type Slot = SecretSlot | WebAuthnSlot;
 
 export interface VaultMeta {
   v: 1;
@@ -178,11 +196,11 @@ export async function openJson<T>(key: CryptoKey, s: Sealed, aad: string): Promi
 
 const slotAad = (kind: SlotKind) => `tenantry:slot:${kind}`;
 
-function slotSecret(kind: SlotKind, secret: string): string | null {
+function slotSecret(kind: SecretSlotKind, secret: string): string | null {
   return kind === 'recovery' ? normalizeRecoveryKey(secret) : normalizePassword(secret);
 }
 
-export async function makeSlot(kind: SlotKind, secret: string, dek: Uint8Array<ArrayBuffer>, iter?: number): Promise<Slot> {
+export async function makeSlot(kind: SecretSlotKind, secret: string, dek: Uint8Array<ArrayBuffer>, iter?: number): Promise<SecretSlot> {
   const s = slotSecret(kind, secret);
   if (s === null) throw new Error('Ungültiger Wiederherstellungsschlüssel.');
   const kdf = newKdf(iter ?? (kind === 'recovery' ? RECOVERY_ITERATIONS : PASSWORD_ITERATIONS));
@@ -191,7 +209,7 @@ export async function makeSlot(kind: SlotKind, secret: string, dek: Uint8Array<A
 }
 
 /** Datenschlüssel aus einem Slot, oder null bei falschem Geheimnis. */
-export async function openSlot(slot: Slot, secret: string): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function openSlot(slot: SecretSlot, secret: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const s = slotSecret(slot.kind, secret);
   if (s === null) return null;
   try {
@@ -203,7 +221,7 @@ export async function openSlot(slot: Slot, secret: string): Promise<Uint8Array<A
   }
 }
 
-export async function openMeta(meta: VaultMeta, kind: SlotKind, secret: string): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function openMeta(meta: VaultMeta, kind: SecretSlotKind, secret: string): Promise<Uint8Array<ArrayBuffer> | null> {
   for (const slot of meta.slots) {
     if (slot.kind !== kind) continue;
     const dek = await openSlot(slot, secret);
@@ -213,7 +231,7 @@ export async function openMeta(meta: VaultMeta, kind: SlotKind, secret: string):
 }
 
 /** Ersetzt (oder ergänzt) den Slot einer Art. */
-export async function withSlot(meta: VaultMeta, kind: SlotKind, secret: string, dek: Uint8Array<ArrayBuffer>, iter?: number): Promise<VaultMeta> {
+export async function withSlot(meta: VaultMeta, kind: SecretSlotKind, secret: string, dek: Uint8Array<ArrayBuffer>, iter?: number): Promise<VaultMeta> {
   const slot = await makeSlot(kind, secret, dek, iter);
   return { ...meta, slots: [...meta.slots.filter((s) => s.kind !== kind), slot] };
 }
@@ -229,6 +247,64 @@ export async function createMeta(
   const dek = newDataKey();
   const slots = [await makeSlot('password', password, dek, iters.password), await makeSlot('recovery', recoveryKey, dek, iters.recovery)];
   return { meta: { v: 1, createdAt: Date.now(), slots }, dek };
+}
+
+// ---------------------------------------------------------------------------
+// WebAuthn (PRF)
+// ---------------------------------------------------------------------------
+
+const WEBAUTHN_AAD = 'tenantry:slot:webauthn';
+export const MAX_WEBAUTHN_SLOTS = 5;
+
+/** Schlüssel aus der PRF-Ausgabe (32 Byte, gleichverteilt) per HKDF-SHA256. */
+async function prfKey(prf: Uint8Array<ArrayBuffer>, cred: string): Promise<CryptoKey> {
+  if (prf.length < 32) throw new Error('PRF-Ergebnis zu kurz.');
+  const base = await subtle.importKey('raw', prf, 'HKDF', false, ['deriveKey']);
+  return subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: enc.encode('tenantry:webauthn:v1'), info: enc.encode(cred) },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+}
+
+export async function makeWebAuthnSlot(
+  cred: string,
+  salt: string,
+  prf: Uint8Array<ArrayBuffer>,
+  dek: Uint8Array<ArrayBuffer>,
+  label: string,
+): Promise<WebAuthnSlot> {
+  const kek = await prfKey(prf, cred);
+  return { kind: 'webauthn', cred, salt, label: label.slice(0, 60), key: await sealBytes(kek, dek, WEBAUTHN_AAD), createdAt: Date.now() };
+}
+
+export async function openWebAuthn(meta: VaultMeta, cred: string, prf: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer> | null> {
+  const slot = meta.slots.find((s): s is WebAuthnSlot => s.kind === 'webauthn' && s.cred === cred);
+  if (!slot) return null;
+  try {
+    const dek = await openBytes(await prfKey(prf, cred), slot.key, WEBAUTHN_AAD);
+    return dek.length === 32 ? dek : null;
+  } catch {
+    return null;
+  }
+}
+
+export function withWebAuthnSlot(meta: VaultMeta, slot: WebAuthnSlot): VaultMeta {
+  const others = meta.slots.filter((s) => !(s.kind === 'webauthn' && s.cred === slot.cred));
+  if (others.filter((s) => s.kind === 'webauthn').length >= MAX_WEBAUTHN_SLOTS) {
+    throw new Error(`Höchstens ${MAX_WEBAUTHN_SLOTS} Geräte. Bitte zuerst eines entfernen.`);
+  }
+  return { ...meta, slots: [...others, slot] };
+}
+
+export function withoutWebAuthnSlot(meta: VaultMeta, cred: string): VaultMeta {
+  return { ...meta, slots: meta.slots.filter((s) => !(s.kind === 'webauthn' && s.cred === cred)) };
+}
+
+export function webAuthnSlots(meta: VaultMeta | null): WebAuthnSlot[] {
+  return (meta?.slots ?? []).filter((s): s is WebAuthnSlot => s.kind === 'webauthn');
 }
 
 export function isVaultMeta(x: unknown): x is VaultMeta {

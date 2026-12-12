@@ -40,8 +40,9 @@ import { redactUrl, summarizeSetCookie } from './diagFormat';
 import { missingCookies, RetryLimiter } from './stale';
 import { checkForUpdate, getUpdateInfo, reloadIfUpdatedOnDisk, showUpdateBadge, versionOnDisk } from './update';
 import { log, randomId, warn } from './util';
-import { initVault, isLocked, status as vaultStatus } from './vault';
+import { initVault, isLocked, status as vaultStatus, webAuthnOptions } from './vault';
 import {
+  addDevice,
   applyIdleSettings,
   changePassword,
   disable as disableVault,
@@ -51,6 +52,8 @@ import {
   newRecoveryKey,
   onIdleState,
   redirectIfLocked,
+  removeDevice,
+  verifyPassword,
   reset as resetVault,
   unlock,
   updateSettings,
@@ -420,6 +423,7 @@ const ALLOWED_WHEN_LOCKED = new Set<PopupRequest['type']>([
   'vault:reset',
   'vault:disable',
   'vault:settings',
+  'vault:webauthnOptions',
   'backup:status',
   'update:status',
   'update:check',
@@ -543,7 +547,7 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
       await showUpdateBadge();
       return vaultStatus();
     case 'vault:unlock':
-      if (msg.kind !== 'password' && msg.kind !== 'recovery') throw new Error('Ungültige Anfrage.');
+      if (msg.kind !== 'password' && msg.kind !== 'recovery' && msg.kind !== 'webauthn') throw new Error('Ungültige Anfrage.');
       await unlock(msg.kind, msg.secret);
       return vaultStatus();
     case 'vault:lock':
@@ -567,6 +571,17 @@ async function handlePopup(msg: PopupRequest): Promise<unknown> {
         ...(msg.idleMinutes !== undefined ? { idleMinutes: msg.idleMinutes } : {}),
         ...(msg.lockOnScreenLock !== undefined ? { lockOnScreenLock: msg.lockOnScreenLock } : {}),
       });
+      return vaultStatus();
+    case 'vault:verifyPassword':
+      await verifyPassword(msg.password);
+      return true;
+    case 'vault:webauthnOptions':
+      return webAuthnOptions();
+    case 'vault:addDevice':
+      await addDevice(msg.password, msg.credentialId, msg.salt, msg.prf, msg.label);
+      return vaultStatus();
+    case 'vault:removeDevice':
+      await removeDevice(msg.credentialId);
       return vaultStatus();
     case 'maintenance:clearServiceWorkers': {
       await chrome.browsingData.remove(

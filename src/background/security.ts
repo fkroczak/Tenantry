@@ -10,7 +10,19 @@
  *   - Neue Seitenaufrufe landen auf der Sperrseite (lock.html?u=<Adresse>) und
  *     kehren nach dem Entsperren automatisch dorthin zurück.
  */
-import { checkPassword, createMeta, importDataKey, normalizeRecoveryKey, withSlot, type SlotKind } from '../shared/vaultCrypto';
+import {
+  checkPassword,
+  createMeta,
+  fromB64,
+  importDataKey,
+  makeWebAuthnSlot,
+  normalizeRecoveryKey,
+  withoutWebAuthnSlot,
+  withSlot,
+  withWebAuthnSlot,
+  type SecretSlotKind,
+  type SlotKind,
+} from '../shared/vaultCrypto';
 import type { LockPush, VaultSettings } from '../shared/types';
 import { urlInScope } from '../shared/scope';
 import { syncTabs } from './dnr';
@@ -137,11 +149,11 @@ async function enableInner(password: unknown, recoveryKey: unknown): Promise<voi
   log('Schutz eingerichtet');
 }
 
-export function changePassword(kind: SlotKind, current: unknown, next: unknown): Promise<void> {
+export function changePassword(kind: SecretSlotKind, current: unknown, next: unknown): Promise<void> {
   return run(() => changePasswordInner(kind, current, next));
 }
 
-async function changePasswordInner(kind: SlotKind, current: unknown, next: unknown): Promise<void> {
+async function changePasswordInner(kind: SecretSlotKind, current: unknown, next: unknown): Promise<void> {
   const err = checkPassword(next);
   if (err) throw new Error(err);
   // Direkt nach dem Entsperren mit dem Wiederherstellungsschlüssel (auch auf
@@ -160,6 +172,40 @@ async function newRecoveryKeyInner(current: unknown, recoveryKey: unknown): Prom
   if (!normalizeRecoveryKey(recoveryKey)) throw new Error('Ungültiger Wiederherstellungsschlüssel.');
   const dek = await verify('password', current);
   await saveMeta(await withSlot(getMeta()!, 'recovery', recoveryKey as string, dek));
+}
+
+// ---------------------------------------------------------------------------
+// Windows Hello / Passkey (WebAuthn PRF)
+// ---------------------------------------------------------------------------
+
+/**
+ * Gerät hinzufügen. Verlangt das Kennwort: Wer nur an einem entsperrten
+ * Rechner sitzt, soll kein eigenes Gerät als dauerhaften Zugang eintragen können.
+ * Die Seite hat die PRF-Ausgabe zuvor per navigator.credentials erzeugt.
+ */
+export function addDevice(password: unknown, credentialId: unknown, salt: unknown, prf: unknown, label: unknown): Promise<void> {
+  return run(async () => {
+    if (typeof credentialId !== 'string' || typeof salt !== 'string' || typeof prf !== 'string' || !credentialId) {
+      throw new Error('Ungültige Anfrage.');
+    }
+    const prfBytes = fromB64(prf);
+    if (prfBytes.length !== 32 || fromB64(salt).length !== 32) throw new Error('Das Gerät hat keinen gültigen Schlüssel geliefert.');
+    const dek = await verify('password', password);
+    const slot = await makeWebAuthnSlot(credentialId, salt, prfBytes, dek, typeof label === 'string' && label.trim() ? label.trim() : 'Windows Hello');
+    await saveMeta(withWebAuthnSlot(getMeta()!, slot));
+  });
+}
+
+export function removeDevice(credentialId: unknown): Promise<void> {
+  return run(async () => {
+    if (isLocked()) throw new Error('Gesperrt.');
+    if (typeof credentialId !== 'string') throw new Error('Ungültige Anfrage.');
+    await saveMeta(withoutWebAuthnSlot(getMeta()!, credentialId));
+  });
+}
+
+export async function verifyPassword(password: unknown): Promise<void> {
+  await verify('password', password);
 }
 
 export function disable(current: unknown): Promise<void> {

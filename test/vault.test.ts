@@ -13,7 +13,14 @@ import {
   openWithPassword,
   sealJson,
   sealWithPassword,
+  makeWebAuthnSlot,
+  MAX_WEBAUTHN_SLOTS,
+  openWebAuthn,
+  toB64,
+  webAuthnSlots,
+  withoutWebAuthnSlot,
   withSlot,
+  withWebAuthnSlot,
 } from '../src/shared/vaultCrypto';
 
 // Wenige Runden, damit die Tests schnell bleiben (Produktiv: 1 Mio. / 100 000).
@@ -95,7 +102,7 @@ describe('Tresor-Slots', () => {
 
   it('lehnt zu schwache Schlüsselparameter ab', async () => {
     const { meta } = await createMeta(PW, generateRecoveryKey(), FAST);
-    const weak = { ...meta, slots: meta.slots.map((s) => ({ ...s, kdf: { ...s.kdf, iter: 1 } })) };
+    const weak = { ...meta, slots: meta.slots.map((s) => (s.kind === 'webauthn' ? s : { ...s, kdf: { ...s.kdf, iter: 1 } })) };
     expect(await openMeta(weak, 'password', PW)).toBeNull();
   });
 });
@@ -142,5 +149,33 @@ describe('Zusammenführen (unterbrochene Umstellung)', () => {
     expect(m.size).toBe(1);
     mergeCookies(m, 'kaputt', 100);
     expect(m.size).toBe(1);
+  });
+});
+
+describe('Windows Hello / Passkey (PRF-Slot)', () => {
+  it('öffnet den Datenschlüssel nur mit dem PRF-Wert des richtigen Geräts', async () => {
+    const { meta, dek } = await createMeta(PW, generateRecoveryKey(), FAST);
+    const prf = crypto.getRandomValues(new Uint8Array(32));
+    const slot = await makeWebAuthnSlot('cred-1', 'c2FsdA==', prf, dek, 'Windows Hello');
+    const m2 = withWebAuthnSlot(meta, slot);
+    expect(await openWebAuthn(m2, 'cred-1', prf)).toEqual(dek);
+    expect(await openWebAuthn(m2, 'cred-1', crypto.getRandomValues(new Uint8Array(32)))).toBeNull();
+    expect(await openWebAuthn(m2, 'cred-2', prf)).toBeNull();
+    // Kennwort funktioniert weiter, PRF-Wert steht nirgends im Slot.
+    expect(await openMeta(m2, 'password', PW)).toEqual(dek);
+    expect(JSON.stringify(m2)).not.toContain(toB64(prf));
+  });
+
+  it('ersetzt dasselbe Gerät, begrenzt die Anzahl und entfernt Geräte', async () => {
+    const { meta, dek } = await createMeta(PW, generateRecoveryKey(), FAST);
+    const prf = crypto.getRandomValues(new Uint8Array(32));
+    let m = meta;
+    for (let i = 0; i < MAX_WEBAUTHN_SLOTS; i++) m = withWebAuthnSlot(m, await makeWebAuthnSlot(`c${i}`, 's', prf, dek, `G${i}`));
+    m = withWebAuthnSlot(m, await makeWebAuthnSlot('c0', 's', prf, dek, 'neu'));
+    expect(webAuthnSlots(m)).toHaveLength(MAX_WEBAUTHN_SLOTS);
+    expect(() => withWebAuthnSlot(m, { ...webAuthnSlots(m)[0]!, cred: 'zuviel' })).toThrow(/Höchstens/);
+    m = withoutWebAuthnSlot(m, 'c1');
+    expect(webAuthnSlots(m).map((s) => s.cred)).not.toContain('c1');
+    expect(m.slots.some((s) => s.kind === 'password')).toBe(true);
   });
 });

@@ -107,7 +107,9 @@
 
 ## Schutz der Anmeldungen (Tresor)
 
-**Schlüssel:** Ein zufälliger Datenschlüssel (AES-256-GCM) verschlüsselt die Cookies. Auf der Platte liegt er nur verpackt in „Slots“ (`vault:meta`): einmal mit einem Schlüssel aus dem Kennwort (PBKDF2-SHA256, 1 000 000 Runden, 16 Byte Salz), einmal mit einem aus dem Wiederherstellungsschlüssel (125 Bit Zufall, 100 000 Runden). Ein Kennwortwechsel verpackt nur den Slot neu. Weitere Slots (z. B. Windows Hello über WebAuthn PRF) lassen sich ergänzen. Jeder Datensatz ist per „Additional Data“ an Zweck und Container gebunden (`tenantry:jar:<cid>`).
+**Schlüssel:** Ein zufälliger Datenschlüssel (AES-256-GCM) verschlüsselt die Cookies. Auf der Platte liegt er nur verpackt in „Slots“ (`vault:meta`): einmal mit einem Schlüssel aus dem Kennwort (PBKDF2-SHA256, 1 000 000 Runden, 16 Byte Salz), einmal mit einem aus dem Wiederherstellungsschlüssel (125 Bit Zufall, 100 000 Runden). Ein Kennwortwechsel verpackt nur den Slot neu.
+
+**Windows Hello / Passkey (Slot `webauthn`):** WebAuthn mit der Erweiterung PRF (CTAP `hmac-secret`). RP-ID ist die Erweiterungs-ID (fest über `manifest.key`). Beim Einrichten (`hello.html`, eigenes Fenster, weil das Popup beim Windows-Dialog schließt) erzeugt die Seite ein Credential mit `userVerification: required` und wertet PRF mit einer zufälligen 32-Byte-Eingabe aus. Der Service Worker prüft das Kennwort, leitet per HKDF-SHA256 aus dem PRF-Wert einen Schlüssel ab und verpackt damit den Datenschlüssel. Gespeichert werden nur Credential-ID, PRF-Eingabe und der verpackte Schlüssel. Der PRF-Wert entsteht nur im Gerät (TPM/Sicherheitsschlüssel) nach Benutzerprüfung; das Gerät bremst Durchprobieren selbst. Zum Entsperren (`lock.html`, auch als Überlagerung mit `allow="publickey-credentials-get"`) liefert `navigator.credentials.get` den PRF-Wert per `evalByCredential`. Es gibt keinen Server und keine Signaturprüfung; die Sicherheit beruht allein auf dem PRF-Wert. Jeder Datensatz ist per „Additional Data“ an Zweck und Container gebunden (`tenantry:jar:<cid>`).
 
 **Ablage:** `ejar:<cid>` (persistente Cookies, `storage.local`) und `esjar:<cid>` (Session-Cookies, `storage.session`). Entsperrt liegt der Datenschlüssel in `storage.session` (nur Arbeitsspeicher, für Content-Scripts nicht lesbar). Er übersteht das Schlafen des Service Workers, aber keinen Browser-Neustart und kein Neuladen der Erweiterung.
 
@@ -120,7 +122,8 @@
 **Grenzen (bewusst):**
 * Gesperrt bleiben offene Seiten samt ihrem Arbeitsspeicher (angezeigte Inhalte, kurzlebige Zugriffstoken) bestehen, nur verdeckt und vom Netz getrennt. Das ist eine bewusste Abwägung gegen Datenverlust; bei der Windows-Sperre schützt zusätzlich der gesperrte Bildschirm.
 * Entsperrt liegt der Schlüssel im Arbeitsspeicher des Browsers. Schadsoftware mit Zugriff auf den laufenden Browser kann ihn (wie Chromes eigene Schlüssel) auslesen. Die automatische Sperre verkürzt dieses Zeitfenster.
-* Die Stärke gegen Offline-Angriffe auf gestohlene Dateien hängt am Kennwort. Ein Keylogger kann es mitschneiden. Abhilfe ist ein Hardware-gebundener Slot (Windows Hello/TPM, geplant).
+* Die Stärke gegen Offline-Angriffe auf gestohlene Dateien hängt am schwächsten Slot, also am Kennwort (Windows Hello und Wiederherstellungsschlüssel sind stärker). Ein Keylogger kann das Kennwort mitschneiden. Mit Windows Hello muss es seltener eingegeben werden, bleibt aber als Rückfallweg gültig.
+* Windows Hello braucht WebAuthn PRF beim Gerät/Betriebssystem. Fehlt sie, scheitert das Einrichten mit einem Hinweis; der Tresor bleibt unverändert.
 * Token und Daten, die die M365-Seiten selbst in `localStorage`/IndexedDB ablegen, deckt der Tresor nicht ab.
 * Eine bösartige Webseite könnte die Sperrseite nachahmen. Die echte Sperrseite hat immer eine `chrome-extension://`-Adresse; das Kennwort am besten im Tenantry-Popup eingeben.
 

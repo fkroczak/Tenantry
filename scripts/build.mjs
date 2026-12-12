@@ -26,6 +26,7 @@ const builds = [
   { entryPoints: { 'content-bridge': 'src/content/bridge.ts' }, format: 'iife', sourcemap: false },
   { entryPoints: { popup: 'src/popup/popup.ts' }, format: 'iife' },
   { entryPoints: { lock: 'src/popup/lock.ts' }, format: 'iife' },
+  { entryPoints: { hello: 'src/popup/hello.ts' }, format: 'iife' },
 ];
 
 async function copyStatic() {
@@ -33,6 +34,7 @@ async function copyStatic() {
   await cp(resolve(root, 'src/popup/popup.html'), resolve(out, 'popup.html'));
   await cp(resolve(root, 'src/popup/popup.css'), resolve(out, 'popup.css'));
   await cp(resolve(root, 'src/popup/lock.html'), resolve(out, 'lock.html'));
+  await cp(resolve(root, 'src/popup/hello.html'), resolve(out, 'hello.html'));
   await cp(resolve(root, 'src/popup/theme.js'), resolve(out, 'theme.js'));
   await cp(resolve(root, 'static/icons'), resolve(out, 'icons'), { recursive: true });
   // Updater (Windows): liegt im Erweiterungsordner, siehe README „Update“.

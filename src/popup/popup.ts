@@ -601,8 +601,39 @@ function renderDiag(s: DiagStatus): void {
 // Schutz (Tresor)
 // ---------------------------------------------------------------------------
 
+function openWindow(path: string): void {
+  void chrome.windows.create({ url: chrome.runtime.getURL(path), type: 'popup', width: 440, height: 560, focused: true });
+  window.close();
+}
+
+function renderDevices(v: VaultStatus): void {
+  const list = $('deviceList');
+  list.replaceChildren(
+    ...v.devices.map((d) => {
+      const rm = h('button', { type: 'button', title: 'Gerät entfernen' }, 'Entfernen');
+      rm.addEventListener('click', async () => {
+        if (rm.dataset.confirm !== '1') {
+          rm.dataset.confirm = '1';
+          rm.textContent = 'Wirklich entfernen?';
+          return;
+        }
+        try {
+          renderVault(await call<VaultStatus>({ type: 'vault:removeDevice', credentialId: d.id }));
+        } catch (e) {
+          showError(e);
+        }
+      });
+      return h('li', {}, h('span', { title: d.label }, d.label), rm);
+    }),
+  );
+  $('helloSetup').textContent = v.devices.length ? 'Weiteres Gerät einrichten' : 'Windows Hello einrichten';
+}
+
 function renderVault(v: VaultStatus): void {
   if (ui.state) ui.state.vault = v;
+  renderDevices(v);
+  $('unlockHello').hidden = !v.devices.length || ui.unlockKind !== 'password';
+  $('unlockSubmit').className = v.devices.length ? '' : 'primary';
   $('lockBtn').hidden = !v.enabled || v.locked;
   $('securityDot').hidden = v.enabled;
   $('secOff').hidden = v.enabled || !!ui.pendingKey;
@@ -678,6 +709,10 @@ function initVaultUi(): void {
   };
   bind('lockBtn', lock);
   bind('secLockNow', lock);
+  // Windows Hello in einem eigenen Fenster: Das Popup schließt sich, sobald
+  // der Windows-Dialog den Fokus bekommt.
+  bind('unlockHello', () => openWindow('lock.html?hello=1'));
+  bind('helloSetup', () => openWindow('hello.html'));
 
   // Entsperren
   $('unlockToggle').addEventListener('click', () => {

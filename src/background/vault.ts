@@ -11,7 +11,7 @@
  * Service Workers, aber keinen Browser-Neustart und kein Neuladen der
  * Erweiterung: danach ist Tenantry wieder gesperrt.
  */
-import { fromB64, importDataKey, isVaultMeta, openMeta, toB64, type SlotKind, type VaultMeta } from '../shared/vaultCrypto';
+import { fromB64, importDataKey, isVaultMeta, openMeta, openWebAuthn, toB64, webAuthnSlots, type SlotKind, type VaultMeta } from '../shared/vaultCrypto';
 import type { VaultSettings, VaultStatus } from '../shared/types';
 
 const K_META = 'vault:meta';
@@ -141,17 +141,41 @@ export async function retryAt(): Promise<number | null> {
  */
 export async function verify(kind: SlotKind, secret: unknown): Promise<Uint8Array<ArrayBuffer>> {
   if (!meta) throw new Error('Der Schutz ist nicht eingerichtet.');
-  if (typeof secret !== 'string' || !secret) throw new Error(kind === 'recovery' ? 'Wiederherstellungsschlüssel fehlt.' : 'Kennwort fehlt.');
+  if (typeof secret !== 'string' || !secret) {
+    throw new Error(kind === 'recovery' ? 'Wiederherstellungsschlüssel fehlt.' : kind === 'webauthn' ? 'Windows Hello hat nichts geliefert.' : 'Kennwort fehlt.');
+  }
   const wait = await retryAt();
   if (wait) throw new Error(`Zu viele Fehlversuche. Bitte in ${Math.ceil((wait - Date.now()) / 1000)} s erneut versuchen.`);
-  const dek = await openMeta(meta, kind, secret);
+  const dek = kind === 'webauthn' ? await openWebAuthnSecret(secret) : await openMeta(meta, kind, secret);
   if (!dek) {
     const f = await getFails();
     await chrome.storage.local.set({ [K_FAILS]: { n: f.n + 1, last: Date.now() } });
-    throw new Error(kind === 'recovery' ? 'Wiederherstellungsschlüssel ist falsch.' : 'Kennwort ist falsch.');
+    throw new Error(
+      kind === 'recovery'
+        ? 'Wiederherstellungsschlüssel ist falsch.'
+        : kind === 'webauthn'
+          ? 'Dieses Gerät ist für Tenantry nicht (mehr) eingerichtet.'
+          : 'Kennwort ist falsch.',
+    );
   }
   await chrome.storage.local.remove(K_FAILS);
   return dek;
+}
+
+/** WebAuthn-Geheimnis: JSON { id: Credential-ID, prf: PRF-Ergebnis } (beides Base64). */
+async function openWebAuthnSecret(secret: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    const { id, prf } = JSON.parse(secret) as { id?: unknown; prf?: unknown };
+    if (typeof id !== 'string' || typeof prf !== 'string') return null;
+    return await openWebAuthn(meta!, id, fromB64(prf));
+  } catch {
+    return null;
+  }
+}
+
+/** Öffentliche Angaben für navigator.credentials.get (Credential-IDs und PRF-Eingaben). */
+export function webAuthnOptions(): { id: string; salt: string }[] {
+  return webAuthnSlots(meta).map((s) => ({ id: s.cred, salt: s.salt }));
 }
 
 /** Entsperren. Liefert false, wenn bereits entsperrt war. */
@@ -175,5 +199,6 @@ export async function status(): Promise<VaultStatus> {
     ...getSettings(),
     retryAt: meta ? await retryAt() : null,
     mustSetPassword: meta ? (await recoveredAt()) !== null : false,
+    devices: webAuthnSlots(meta).map((s) => ({ id: s.cred, label: s.label, createdAt: s.createdAt })),
   };
 }

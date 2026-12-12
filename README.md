@@ -41,6 +41,7 @@ Popup → **„Schutz“**: verschlüsselt die Anmeldungen aller Container mit e
 
 * Beim Einrichten zeigt Tenantry einmalig einen **Wiederherstellungsschlüssel**. Ausdrucken oder im Firmen-Passwortmanager ablegen. Damit kommt man an die Anmeldungen, wenn das Kennwort vergessen wurde.
 * Tenantry **sperrt sich** beim Schließen von Chrome, bei der Windows-Sperre (Win+L) und nach Inaktivität (einstellbar, Standard 30 Min.). Gesperrt werden offene Container-Seiten verdeckt und vom Netz getrennt, **ungespeicherte Eingaben bleiben erhalten**. Entsperrt wird direkt in der Seite oder im Popup, danach geht es überall weiter. Sperren von Hand: Schloss-Symbol im Popup.
+* **Windows Hello** (empfohlen): unter „Schutz“ → „Windows Hello einrichten“. Danach reicht zum Entsperren Fingerabdruck, Gesicht oder Windows-PIN. Der Schlüssel bleibt im Sicherheitschip des Rechners, und das Kennwort muss kaum noch eingetippt werden (weniger Gelegenheit für Keylogger). Das Kennwort bleibt als Rückfallweg gültig und sollte deshalb trotzdem stark sein. Voraussetzung ist ein Windows/Chrome mit der WebAuthn-Erweiterung „PRF“; sonst meldet Tenantry das beim Einrichten. Sicherheitsschlüssel (z. B. YubiKey 5) und Smartphone-Passkeys funktionieren ebenso.
 * Kennwort und Wiederherstellungsschlüssel verloren: Auf der Sperransicht lassen sich die Anmeldungen verwerfen. Container bleiben erhalten, man meldet sich neu an.
 * Nach einem Update lädt sich Tenantry neu und ist danach gesperrt.
 

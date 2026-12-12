@@ -69,6 +69,8 @@ function setLocked(on: boolean): boolean {
     bg.className = 'bg';
     const frame = document.createElement('iframe');
     frame.title = 'Tenantry ist gesperrt';
+    // Windows Hello im eingebetteten Sperrfenster erlauben.
+    frame.allow = 'publickey-credentials-get *';
     frame.src = chrome.runtime.getURL('lock.html?embed=1');
     bg.append(frame);
     root.append(style, bg);

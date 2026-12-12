@@ -403,6 +403,55 @@ try {
   await pA.goto('https://login.microsoftonline.com/echo');
   check('Nach Entsperren wieder angemeldet', /ESTSAUTH=alice/.test(await pA.textContent('#cookie')));
 
+  // Windows Hello / Passkey (simuliertes Gerät mit PRF)
+  const authOn = async (page) => {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true } });
+    return cdp;
+  };
+  const hp = await ctx.newPage();
+  await hp.goto(`chrome-extension://${extId}/hello.html`);
+  await authOn(hp);
+  await hp.fill('#password', 'falsch falsch');
+  await hp.click('#submit');
+  await hp.waitForSelector('#error:not([hidden])', { timeout: 10_000 }).catch(() => undefined);
+  check('Hello einrichten verlangt das richtige Kennwort', /falsch/.test(await hp.textContent('#error')), await hp.textContent('#error'));
+  await hp.fill('#password', PW2);
+  await hp.click('#submit');
+  await hp.waitForSelector('#done:not([hidden])', { timeout: 15_000 }).catch(() => undefined);
+  const hs = await send({ type: 'vault:status' });
+  check('Windows Hello eingerichtet', hs.data.devices.length === 1 && !(await hp.isHidden('#done')), JSON.stringify(hs.data) + ' ' + (await hp.textContent('#error')));
+  check('Kein PRF-Wert gespeichert', !/"prf"/.test(await dump()));
+
+  // Entsperren im eigenen Fenster (wie aus dem Popup: lock.html?hello=1 startet Hello sofort).
+  // Derselbe Tab behält das simulierte Gerät.
+  await send({ type: 'vault:lock' });
+  await hp.goto(`chrome-extension://${extId}/lock.html?hello=1`);
+  for (let i = 0; i < 30 && (await send({ type: 'vault:status' })).data.locked; i++) await sleep(200);
+  const hu = await send({ type: 'vault:status' });
+  check('Mit Windows Hello entsperrt', hu.ok && !hu.data.locked, JSON.stringify(hu.data));
+  await pA.goto('https://login.microsoftonline.com/echo');
+  check('Nach Hello-Entsperren wieder angemeldet', /ESTSAUTH=alice/.test(await pA.textContent('#cookie')));
+
+  // Die Überlagerung einer offenen Seite bietet Hello ebenfalls an
+  await send({ type: 'vault:lock' });
+  await pA.bringToFront();
+  await sleep(1000);
+  const lf = pA.frames().find((f) => f.url().includes('lock.html?embed'));
+  check('Überlagerung bietet Windows Hello an', !!lf && (await lf.isVisible('#hello')), String(!!lf));
+  await send({ type: 'vault:unlock', kind: 'password', secret: PW2 });
+
+  // Falsches Gerät: wird abgewiesen
+  const fake = JSON.stringify({ id: hs.data.devices[0].id, prf: Buffer.alloc(32, 7).toString('base64') });
+  await send({ type: 'vault:lock' });
+  const wrongDev = await send({ type: 'vault:unlock', kind: 'webauthn', secret: fake });
+  check('Falscher PRF-Wert abgewiesen', !wrongDev.ok, JSON.stringify(wrongDev));
+  await send({ type: 'vault:unlock', kind: 'password', secret: PW2 });
+  const rmDev = await send({ type: 'vault:removeDevice', credentialId: hs.data.devices[0].id });
+  check('Gerät entfernt', rmDev.ok && rmDev.data.devices.length === 0, JSON.stringify(rmDev));
+  await hp.close();
+
   // Ausschalten: Anmeldungen bleiben erhalten
   const offBad = await send({ type: 'vault:disable', current: 'falsch falsch' });
   check('Ausschalten nur mit Kennwort', !offBad.ok, JSON.stringify(offBad));
