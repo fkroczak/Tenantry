@@ -14,6 +14,7 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 
 ### Geändert
 - **Sicherungen mit Anmeldungen sind jetzt mit Kennwort verschlüsselt** (Format `tenantry-backup/2`). Ältere Sicherungen lassen sich weiter laden; alte Dateien mit Anmeldungen im Klartext sollten gelöscht werden.
+- **Diagnose ist jetzt ein Unterpunkt der neuen Ansicht „Hilfe“** (mit Tipps, Anleitung und Fehlerbehebung). Die Leiste unten zeigt Schutz, Sicherung, Mehr und Hilfe; eine laufende Aufzeichnung markiert ein roter Punkt an „Hilfe“. „Service Worker entfernen“ ist von „Mehr“ nach „Hilfe“ umgezogen.
 - Neue Berechtigung `idle` (für die automatische Sperre, ohne Hinweis bei der Installation).
 
 ### Datensicherheit bei der Umstellung

@@ -69,9 +69,10 @@ Das Popup ist für viele Tenants (20–30 und mehr) ausgelegt:
 * **Aufgeklappte Zeile** (Klick auf einen Container): **+ Tab** öffnet die eingestellte Startseite, **Admin**, **Outlook** und **Entra** öffnen direkt die jeweilige App; außerdem *Aktuellen Tab hierher*, *Umbenennen / Farbe* und *Löschen* (zweimal klicken; Tabs verlassen die Gruppe, Cookies werden gelöscht).
 * **+** neben der Suche: neuen Container anlegen (eine noch freie Farbe ist vorgewählt).
 * **Unten:**
+  * *Schutz*: Anmeldungen mit Kennwort verschlüsseln, automatische Sperre (siehe unten). Ein Punkt erinnert, solange der Schutz aus ist.
   * *Sicherung*: Container (optional mit Anmeldungen) als Datei speichern und wiederherstellen. Ein Punkt erinnert, solange keine Sicherung existiert.
-  * *Diagnose*: zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen.
-  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung, externe IdPs (ADFS, Okta …), Service Worker entfernen.
+  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung, externe IdPs (ADFS, Okta …).
+  * *Hilfe*: Tipps, Anleitung, Fehlerbehebung (Service Worker entfernen) und **Diagnose** (zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen). Ein roter Punkt zeigt eine laufende Aufzeichnung.
 
 Ein Tab, den man in die Gruppe eines anderen Containers zieht, wechselt den Container und wird neu geladen.
 

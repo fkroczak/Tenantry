@@ -45,7 +45,7 @@
 | `src/background/security.ts` | Sperren/Entsperren, Einrichten/Ausschalten, automatische Sperre (`chrome.idle`) |
 | `src/popup/lock.*` | Sperrseite in Container-Tabs |
 | `static/updater/*` | Windows-Installer und -Updater (landen im Wurzelverzeichnis der ZIP) |
-| `src/background/diag.ts`, `diagFormat.ts` | Diagnose-Aufzeichnung (Popup → „Diagnose“), Werte nur als Länge + Prüfsumme |
+| `src/background/diag.ts`, `diagFormat.ts` | Diagnose-Aufzeichnung (Popup → „Hilfe“ → „Diagnose“), Werte nur als Länge + Prüfsumme |
 | `src/content/main.ts` | Isolierung in der Seite (MAIN-World) |
 | `src/content/bridge.ts` | Vermittler Seite ↔ Service Worker (ISOLATED-World) |
 | `src/popup/*` | Popup-UI (ohne Framework) |

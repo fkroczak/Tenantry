@@ -24,7 +24,7 @@ import { checkPassword, generateRecoveryKey, normalizeRecoveryKey } from '../sha
 type Item = Container & { tabCount: number };
 type Filter = 'all' | 'open' | 'fav';
 type Theme = 'auto' | 'light' | 'dark';
-type View = 'main' | 'update' | 'backup' | 'diag' | 'more' | 'security' | 'locked';
+type View = 'main' | 'update' | 'backup' | 'more' | 'help' | 'security' | 'locked';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const EXTERNAL_IDP_ORIGINS = ['https://*/*'];
@@ -184,15 +184,15 @@ function showView(v: View): void {
     main: 'viewMain',
     update: 'viewUpdate',
     backup: 'viewBackup',
-    diag: 'viewDiag',
     more: 'viewMore',
+    help: 'viewHelp',
     security: 'viewSecurity',
     locked: 'viewLocked',
   };
   for (const [k, id] of Object.entries(map)) $(id).hidden = k !== v;
   $('bottomNav').hidden = v === 'locked';
   $('currentChip').hidden = v === 'locked' || $('currentChip').hidden;
-  const nav: Partial<Record<View, string>> = { security: 'navSecurity', backup: 'navBackup', diag: 'navDiag', more: 'navMore' };
+  const nav: Partial<Record<View, string>> = { security: 'navSecurity', backup: 'navBackup', more: 'navMore', help: 'navHelp' };
   for (const [k, id] of Object.entries(nav)) {
     if (k === v) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
@@ -866,7 +866,7 @@ async function init(): Promise<void> {
   const nav = (v: View) => () => showView(ui.view === v ? 'main' : v);
   $('navSecurity').addEventListener('click', nav('security'));
   $('navBackup').addEventListener('click', nav('backup'));
-  $('navDiag').addEventListener('click', nav('diag'));
+  $('navHelp').addEventListener('click', nav('help'));
   $('navMore').addEventListener('click', nav('more'));
   $('updateChip').addEventListener('click', () => showView('update'));
 
@@ -965,7 +965,10 @@ async function init(): Promise<void> {
   void call<number | null>({ type: 'backup:status' }).then(renderBackup, () => undefined);
   const pollDiag = () => void call<DiagStatus>({ type: 'diag:status' }).then(renderDiag, () => undefined);
   pollDiag();
-  setInterval(pollDiag, 1500);
+  // Nur abfragen, wenn die Hilfe offen ist oder gerade aufgezeichnet wird.
+  setInterval(() => {
+    if (ui.view === 'help' || !$('diagDot').hidden) pollDiag();
+  }, 1500);
 }
 
 void init();

@@ -208,19 +208,6 @@
       <p id="backupInfo" class="muted small"></p>
     </section>
 
-    <section id="viewDiag" class="view sub" hidden>
-      <div class="subhead"><button class="back icon ghost" type="button" aria-label="Zurück"></button><h2>Diagnose</h2></div>
-      <p class="muted small">
-        Zeichnet den Anmeldeablauf auf (Adressen, Weiterleitungen, Cookie-Namen). Keine Cookie-Werte, Token oder
-        Formularinhalte. Starten → Fehler nachstellen → Stoppen → Exportieren.
-      </p>
-      <div class="row">
-        <button id="diagToggle" type="button" class="primary">Aufzeichnung starten</button>
-        <button id="diagExport" type="button">Exportieren</button>
-        <button id="diagClear" type="button" class="ghost">Leeren</button>
-      </div>
-      <p id="diagInfo" class="muted small"></p>
-    </section>
 
     <section id="viewMore" class="view sub" hidden>
       <div class="subhead"><button class="back icon ghost" type="button" aria-label="Zurück"></button><h2>Mehr</h2></div>
@@ -245,11 +232,41 @@
         <input id="externalIdp" type="checkbox" />
         <span>Anmeldung über externe IdPs erlauben<br /><span class="muted small">ADFS, Okta … – fordert Zugriff auf alle https-Seiten an.</span></span>
       </label>
+      <p class="muted small">Tenantry <span id="version"></span></p>
+    </section>
+
+    <section id="viewHelp" class="view sub" hidden>
+      <div class="subhead"><button class="back icon ghost" type="button" aria-label="Zurück"></button><h2>Hilfe</h2></div>
+      <div class="card about">
+        <span class="muted small">Mehrere Microsoft-365-Tenants parallel: jeder Container mit eigenen Anmeldungen und eigener Tab-Gruppe.</span>
+        <ul class="tips muted small">
+          <li>Microsoft 365 am besten nur noch in Containern öffnen: Eine Anmeldung im Container kann eine gleichzeitige Anmeldung in normalen Tabs beenden.</li>
+          <li>Links und Pop-ups aus einem Container-Tab bleiben im Container, neue leere Tabs nicht.</li>
+          <li>Vor dem Entfernen der Erweiterung eine Sicherung speichern, sonst sind die Container weg.</li>
+        </ul>
+        <div class="links">
+          <a href="https://github.com/fkroczak/Tenantry#readme" target="_blank" rel="noopener">Anleitung</a>
+          <a href="https://github.com/fkroczak/Tenantry/issues" target="_blank" rel="noopener">Problem melden</a>
+        </div>
+      </div>
+      <h3>Fehlerbehebung</h3>
       <div>
         <button id="clearSw" type="button">Service Worker der M365-Seiten entfernen</button>
         <p class="muted small">Hilft, wenn eine Seite in einem Container dauerhaft die falsche Sitzung zeigt.</p>
       </div>
-      <p class="muted small">Tenantry <span id="version"></span></p>
+      <div class="diag">
+        <strong>Diagnose</strong>
+        <p class="muted small">
+          Zeichnet den Anmeldeablauf auf (Adressen, Weiterleitungen, Cookie-Namen), ohne Cookie-Werte, Token oder
+          Formularinhalte. Starten → Fehler nachstellen → Stoppen → Exportieren und dem Problembericht anhängen.
+        </p>
+        <div class="row">
+          <button id="diagToggle" type="button" class="primary">Aufzeichnung starten</button>
+          <button id="diagExport" type="button">Exportieren</button>
+          <button id="diagClear" type="button" class="ghost">Leeren</button>
+        </div>
+        <p id="diagInfo" class="muted small"></p>
+      </div>
     </section>
 
     <p id="error" class="error" role="alert" hidden></p>
@@ -257,8 +274,8 @@
     <nav id="bottomNav" class="bottom">
       <button id="navSecurity" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Schutz<span id="securityDot" class="dot warn" hidden></span></button>
       <button id="navBackup" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /></svg>Sicherung<span id="backupDot" class="dot warn" hidden></span></button>
-      <button id="navDiag" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Diagnose<span id="diagDot" class="dot rec" hidden></span></button>
       <button id="navMore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>Mehr</button>
+      <button id="navHelp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01" /></svg>Hilfe<span id="diagDot" class="dot rec" hidden></span></button>
     </nav>
     <script src="popup.js"></script>
   </body>
