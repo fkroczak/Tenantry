@@ -6,6 +6,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 
 ## [Unreleased]
 
+## [0.6.0] – 2026-12-14
+
 ### Hinzugefügt
 - **Schutz der Anmeldungen (Popup → „Schutz“):** Die Cookies aller Container werden mit AES-256-GCM verschlüsselt gespeichert. Der Schlüssel wird aus einem Kennwort abgeleitet (PBKDF2-SHA256, 1 Mio. Runden) und liegt nur im Arbeitsspeicher, solange Tenantry entsperrt ist. Gestohlene Profil-Dateien sind ohne Kennwort wertlos; Chrome selbst schützt seine Cookies nur über das Windows-Konto.
 - **Automatische Sperre** beim Schließen von Chrome, bei der Windows-Sperre (Win+L) und nach einstellbarer Inaktivität (Standard 30 Minuten). Gesperrt blockiert Tenantry alle Anfragen der Container-Tabs. **Offene Seiten bleiben samt ungespeicherter Eingaben erhalten** (z. B. ein Mail-Entwurf) und werden verdeckt; entsperrt wird direkt darin. Neue Seitenaufrufe zeigen eine Sperrseite und gehen nach dem Entsperren automatisch weiter.
@@ -77,7 +79,8 @@ Erster Prototyp (Phase 1).
 - Popup: Container-Liste, „+ Tab“ mit wählbarer Startseite, aktueller Container, „In Container öffnen“, Optionen für externe IdPs und Service-Worker-Bereinigung.
 - Build mit esbuild, Unit-Tests (vitest), End-to-End-Test mit Chromium.
 
-[Unreleased]: https://github.com/fkroczak/Tenantry/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/fkroczak/Tenantry/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.6.0
 [0.5.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.5.0
 [0.4.1]: https://github.com/fkroczak/Tenantry/releases/tag/v0.4.1
 [0.4.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.4.0
