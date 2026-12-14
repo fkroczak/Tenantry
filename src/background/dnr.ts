@@ -6,9 +6,10 @@
 import { SCOPE_REQUEST_DOMAINS } from '../shared/scope';
 import { diag } from './diag';
 import { listCookies } from './jar';
-import { buildTabRules } from './rules';
+import { buildLockedRules, buildTabRules } from './rules';
 import { state } from './state';
 import { warn } from './util';
+import { isLocked } from './vault';
 
 type Rule = chrome.declarativeNetRequest.Rule;
 
@@ -77,13 +78,9 @@ async function flushDirty(): Promise<void> {
       nextMap.set(tabId, []);
       continue;
     }
-    const specs = buildTabRules({
-      tabId,
-      containerId: cid,
-      cookies: listCookies(cid, now),
-      scopeDomains: SCOPE_REQUEST_DOMAINS,
-      now,
-    });
+    const specs = isLocked()
+      ? buildLockedRules(tabId)
+      : buildTabRules({ tabId, containerId: cid, cookies: listCookies(cid, now), scopeDomains: SCOPE_REQUEST_DOMAINS, now });
     const ids: number[] = [];
     for (const spec of specs) {
       const id = allocId();

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tenantry",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Mehrere Microsoft-365-Tenants parallel in isolierten Containern (Tab-Gruppen) nutzen.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmlJetFTwi5Mhx6LIPxyC+Yh8TeAcv0l/g4UzdZnkGy/xjaLdJdLBeRhKA4QzHoJofnM7Ux1hnftSG6NW+XnwYLLpz3zemQqgu5+N/sQYXWyolt5/Ih0cGMttF+nYHoSsgVmZLCbqtbDs3il83fnRSNTqnPDuz7gLSeSOuJm9Rip9MhQzc0eJyRM784av6CtozKn+uwDw9ffw9HVH86sUuAN6OygaJ3UBPl/pJF1C31bqa7I/b7cx5WIGTY+7hJsGNeqlW5vbDuQyPmS80fa+0WAg6E4vZBIA/5xhcxIWTrCMOFHVdXuscn+jqGNwVTF4wtd4xmb5m+T72SBSK/Zi7QIDAQAB",
   "minimum_chrome_version": "121",
@@ -33,7 +33,8 @@
     "declarativeNetRequest",
     "cookies",
     "alarms",
-    "browsingData"
+    "browsingData",
+    "idle"
   ],
   "host_permissions": [
     "https://login.microsoftonline.com/*",
@@ -92,6 +93,28 @@
       "all_frames": true,
       "match_about_blank": true,
       "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lock.html",
+        "lock.js",
+        "popup.css",
+        "theme.js",
+        "icons/icon32.png"
+      ],
+      "matches": [
+        "https://login.microsoftonline.com/*",
+        "https://login.live.com/*",
+        "https://*.office.com/*",
+        "https://*.microsoft.com/*",
+        "https://*.sharepoint.com/*",
+        "https://*.portal.azure.com/*",
+        "https://*.cloud.microsoft/*",
+        "https://*.office365.com/*",
+        "https://login.windows.net/*"
+      ]
     }
   ]
 }

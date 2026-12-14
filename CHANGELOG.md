@@ -6,6 +6,23 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/) (`
 
 ## [Unreleased]
 
+## [0.6.0] – 2026-12-14
+
+### Hinzugefügt
+- **Schutz der Anmeldungen (Popup → „Schutz“):** Die Cookies aller Container werden mit AES-256-GCM verschlüsselt gespeichert. Der Schlüssel wird aus einem Kennwort abgeleitet (PBKDF2-SHA256, 1 Mio. Runden) und liegt nur im Arbeitsspeicher, solange Tenantry entsperrt ist. Gestohlene Profil-Dateien sind ohne Kennwort wertlos; Chrome selbst schützt seine Cookies nur über das Windows-Konto.
+- **Automatische Sperre** beim Schließen von Chrome, bei der Windows-Sperre (Win+L) und nach einstellbarer Inaktivität (Standard 30 Minuten). Gesperrt blockiert Tenantry alle Anfragen der Container-Tabs. **Offene Seiten bleiben samt ungespeicherter Eingaben erhalten** (z. B. ein Mail-Entwurf) und werden verdeckt; entsperrt wird direkt darin. Neue Seitenaufrufe zeigen eine Sperrseite und gehen nach dem Entsperren automatisch weiter.
+- **Wiederherstellungsschlüssel** (125 Bit) beim Einrichten, Kontrolle durch Eingabe der letzten 5 Zeichen. Nach dem Entsperren damit wird ein neues Kennwort verlangt. Ohne Kennwort und Schlüssel lassen sich die Anmeldungen verwerfen, die Container bleiben erhalten.
+- **Windows Hello / Passkey** (Popup → „Schutz“ → „Windows Hello einrichten“): Entsperren mit Fingerabdruck, Gesicht oder Windows-PIN, alternativ Sicherheitsschlüssel oder Smartphone-Passkey. Über die WebAuthn-Erweiterung PRF entsteht der Schlüssel im Sicherheitschip des Geräts und nur nach Bestätigung; er liegt nie auf der Festplatte. Bis zu 5 Geräte, jederzeit entfernbar. Einrichten verlangt das Kennwort. Kennwort und Wiederherstellungsschlüssel bleiben als Rückfallweg gültig.
+- Bremse gegen Durchprobieren: nach 5 Fehlversuchen steigende Wartezeit (bis 15 Minuten).
+
+### Geändert
+- **Sicherungen mit Anmeldungen sind jetzt mit Kennwort verschlüsselt** (Format `tenantry-backup/2`). Ältere Sicherungen lassen sich weiter laden; alte Dateien mit Anmeldungen im Klartext sollten gelöscht werden.
+- **Diagnose ist jetzt ein Unterpunkt der neuen Ansicht „Hilfe“** (mit Tipps, Anleitung und Fehlerbehebung). Die Leiste unten zeigt Schutz, Sicherung, Mehr und Hilfe; eine laufende Aufzeichnung markiert ein roter Punkt an „Hilfe“. „Service Worker entfernen“ ist von „Mehr“ nach „Hilfe“ umgezogen.
+- Neue Berechtigung `idle` (für die automatische Sperre, ohne Hinweis bei der Installation).
+
+### Datensicherheit bei der Umstellung
+- Beim Einschalten wird alles verschlüsselt, gegengelesen und zusammen mit den Tresor-Daten in einem Schritt geschrieben; erst danach wird der Klartext gelöscht. Beim Ausschalten umgekehrt. Bricht etwas ab, werden beide Fassungen beim nächsten Laden zusammengeführt. Gesperrt wird nichts geschrieben.
+
 ## [0.5.0] – 2026-11-20
 
 ### Geändert
@@ -62,7 +79,8 @@ Erster Prototyp (Phase 1).
 - Popup: Container-Liste, „+ Tab“ mit wählbarer Startseite, aktueller Container, „In Container öffnen“, Optionen für externe IdPs und Service-Worker-Bereinigung.
 - Build mit esbuild, Unit-Tests (vitest), End-to-End-Test mit Chromium.
 
-[Unreleased]: https://github.com/fkroczak/Tenantry/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/fkroczak/Tenantry/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.6.0
 [0.5.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.5.0
 [0.4.1]: https://github.com/fkroczak/Tenantry/releases/tag/v0.4.1
 [0.4.0]: https://github.com/fkroczak/Tenantry/releases/tag/v0.4.0

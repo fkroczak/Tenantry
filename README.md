@@ -35,9 +35,19 @@ npm run e2e          # End-to-End-Test (Playwright + Chromium + openssl nötig, 
 * Startmenü → **„Tenantry aktualisieren“** (oder `Tenantry-Update.cmd` im Tenantry-Ordner) lädt das neue Release in **denselben Ordner**. Tenantry erkennt die neuen Dateien und lädt sich innerhalb einer Minute selbst neu (oder im Popup „Jetzt neu laden“).
 * **Die Erweiterung nie entfernen, um sie zu aktualisieren.** Container und Anmeldungen liegen im Chrome-Profil (`chrome.storage`) und bleiben beim Neuladen erhalten. Chrome löscht sie aber, sobald die Erweiterung entfernt wird.
 
+### Schutz der Anmeldungen (empfohlen)
+
+Popup → **„Schutz“**: verschlüsselt die Anmeldungen aller Container mit einem Kennwort (mind. 10 Zeichen, reine Zahlen-PIN mind. 12 Ziffern).
+
+* Beim Einrichten zeigt Tenantry einmalig einen **Wiederherstellungsschlüssel**. Ausdrucken oder im Firmen-Passwortmanager ablegen. Damit kommt man an die Anmeldungen, wenn das Kennwort vergessen wurde.
+* Tenantry **sperrt sich** beim Schließen von Chrome, bei der Windows-Sperre (Win+L) und nach Inaktivität (einstellbar, Standard 30 Min.). Gesperrt werden offene Container-Seiten verdeckt und vom Netz getrennt, **ungespeicherte Eingaben bleiben erhalten**. Entsperrt wird direkt in der Seite oder im Popup, danach geht es überall weiter. Sperren von Hand: Schloss-Symbol im Popup.
+* **Windows Hello** (empfohlen): unter „Schutz“ → „Windows Hello einrichten“. Danach reicht zum Entsperren Fingerabdruck, Gesicht oder Windows-PIN. Der Schlüssel bleibt im Sicherheitschip des Rechners, und das Kennwort muss kaum noch eingetippt werden (weniger Gelegenheit für Keylogger). Das Kennwort bleibt als Rückfallweg gültig und sollte deshalb trotzdem stark sein. Voraussetzung ist ein Windows/Chrome mit der WebAuthn-Erweiterung „PRF“; sonst meldet Tenantry das beim Einrichten. Sicherheitsschlüssel (z. B. YubiKey 5) und Smartphone-Passkeys funktionieren ebenso.
+* Kennwort und Wiederherstellungsschlüssel verloren: Auf der Sperransicht lassen sich die Anmeldungen verwerfen. Container bleiben erhalten, man meldet sich neu an.
+* Nach einem Update lädt sich Tenantry neu und ist danach gesperrt.
+
 ### Sicherung
 
-Popup → **„Sicherung“**: speichert die Container als Datei, wahlweise samt Anmeldungen (dann enthält die Datei Zugangstoken, sicher aufbewahren). „Sicherung laden“ stellt sie wieder her, auch nach einer Neuinstallation. Gleichnamige Container werden zusammengeführt, offene Tab-Gruppen mit dem Namen eines Containers werden ihm wieder zugeordnet.
+Popup → **„Sicherung“**: speichert die Container als Datei, wahlweise samt Anmeldungen. Die Anmeldungen werden dann mit einem eigenen Kennwort verschlüsselt. „Sicherung laden“ stellt sie wieder her, auch nach einer Neuinstallation. Gleichnamige Container werden zusammengeführt, offene Tab-Gruppen mit dem Namen eines Containers werden ihm wieder zugeordnet.
 
 ## Aus dem Quellcode in Chrome laden
 
@@ -60,9 +70,10 @@ Das Popup ist für viele Tenants (20–30 und mehr) ausgelegt:
 * **Aufgeklappte Zeile** (Klick auf einen Container): **+ Tab** öffnet die eingestellte Startseite, **Admin**, **Outlook** und **Entra** öffnen direkt die jeweilige App; außerdem *Aktuellen Tab hierher*, *Umbenennen / Farbe* und *Löschen* (zweimal klicken; Tabs verlassen die Gruppe, Cookies werden gelöscht).
 * **+** neben der Suche: neuen Container anlegen (eine noch freie Farbe ist vorgewählt).
 * **Unten:**
+  * *Schutz*: Anmeldungen mit Kennwort verschlüsseln, automatische Sperre (siehe unten). Ein Punkt erinnert, solange der Schutz aus ist.
   * *Sicherung*: Container (optional mit Anmeldungen) als Datei speichern und wiederherstellen. Ein Punkt erinnert, solange keine Sicherung existiert.
-  * *Diagnose*: zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen.
-  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung, externe IdPs (ADFS, Okta …), Service Worker entfernen.
+  * *Mehr*: Startseite für „+ Tab“, Darstellung, Update-Prüfung, externe IdPs (ADFS, Okta …).
+  * *Hilfe*: Tipps, Anleitung, Fehlerbehebung (Service Worker entfernen) und **Diagnose** (zeichnet den Anmeldeablauf ohne Cookie-Werte auf, zum Melden von Problemen). Ein roter Punkt zeigt eine laufende Aufzeichnung.
 
 Ein Tab, den man in die Gruppe eines anderen Containers zieht, wechselt den Container und wird neu geladen.
 

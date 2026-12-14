@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tenantry – Windows Hello einrichten</title>
+    <link rel="icon" href="icons/icon32.png" />
+    <link rel="stylesheet" href="popup.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body class="page">
+    <main>
+      <div class="lockhead">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4H5a1 1 0 0 0-1 1v2M17 4h2a1 1 0 0 1 1 1v2M7 20H5a1 1 0 0 1-1-1v-2M17 20h2a1 1 0 0 0 1-1v-2M9 10v1M15 10v1M10 15.5c1.2.7 2.8.7 4 0" /></svg>
+        <h2>Windows Hello einrichten</h2>
+      </div>
+      <p class="muted small">
+        Danach entsperrst du Tenantry mit Fingerabdruck, Gesicht oder Windows-PIN. Der Schlüssel entsteht im Sicherheitschip
+        des Rechners und verlässt ihn nie. Kennwort und Wiederherstellungsschlüssel bleiben gültig.
+      </p>
+      <form id="form" class="stack">
+        <input id="password" type="password" autocomplete="off" placeholder="Tenantry-Kennwort zur Bestätigung" required autofocus />
+        <input id="label" type="text" autocomplete="off" maxlength="60" placeholder="Name des Geräts" />
+        <button id="submit" type="submit" class="primary">Weiter mit Windows Hello</button>
+      </form>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div id="done" class="card" hidden><strong>Eingerichtet</strong><span class="muted small">Tenantry lässt sich jetzt mit Windows Hello entsperren. Dieses Fenster schließt sich gleich.</span></div>
+    </main>
+    <script src="hello.js"></script>
+  </body>
+</html>
